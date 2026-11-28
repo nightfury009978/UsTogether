@@ -599,7 +599,7 @@ document.body.insertAdjacentHTML('beforeend', `
 <header class="cp-head">
 <button id="cpToggle" class="cp-btn" aria-label="Friends">${IC.panel}</button>
 <button id="cpWho" class="cp-who"></button>
-<button id="cpCall" class="cp-btn cp-call" aria-label="Voice call"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button>
+<button id="cpWalkie" class="cp-btn cp-wt" aria-label="Walkie talkie"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V2.500"/><rect x="5" y="7" width="11" height="15" rx="3"/><path d="M8 11h5M8 14h5"/><circle cx="10.500" cy="18.500" r="1.100"/><path d="M19 9.500v6M21.500 11v3"/></svg></button>
 <button id="cpMore" class="cp-btn" aria-label="More options">${IC.dots}</button>
 <div id="cpMenu" class="cs-menu cp-menu">
 <button id="cpmRemove" class="danger">${mi(IC.userMinus, 'Remove friend')}</button>
@@ -859,7 +859,7 @@ renderAll(); if (uid === state.active) queuePaint();
 function watchProfile(uid) {
 if (state.watch.has(uid)) return;
 state.watch.set('p:' + uid, onSnapshot(doc(D(), 'chatPresence', uid), (s) => {
-const pd = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; state.presence.set(uid, pd); trackTyping(uid, pd); if (uid !== state.uid) renderAll();
+const pd = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; state.presence.set(uid, pd); trackTyping(uid, pd); try { wtPresence(uid, pd); } catch {} if (uid !== state.uid) renderAll();
 }, () => {}));
 state.watch.set(uid, onSnapshot(doc(D(), 'chatUsers', uid), (s) => {
 pubDoc.set(uid, s.exists() ? s.data() : null); mergeProfile(uid);
@@ -931,7 +931,7 @@ celebrate(uid, req.to === me); // true = I accepted, false = they accepted mine
 /* ---------- presence (online / last seen) ---------- */
 function startPresence() {
 if (hbTimer) return;
-const beat = (on) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), { online: on, lastSeen: serverTimestamp(), ...(on ? {} : { typing: false, typingTo: null }) }, { merge: true }).catch(() => {}); };
+const beat = (on) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), { online: on, lastSeen: serverTimestamp(), ...(on ? {} : { typing: false, typingTo: null, wtOn: false, wtIn: false }) }, { merge: true }).catch(() => {}); };
 beat(!document.hidden); hbTimer = setInterval(() => { if (!document.hidden) beat(true); if (app.classList.contains('active') && state.profile) renderAll(); }, 30000);
 if (!presenceBound) {
 presenceBound = true;
@@ -1019,7 +1019,7 @@ return `<button class="fr-row bt-${bannerOf(p)[3]}${state.active === uid ? ' sel
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
 <span class="pfp-wrap"><span class="pfp-ring">${av(p, nm)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
-<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
+<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i>${wtCallActive(uid) ? '<i class="wt-rowcall">📻 Call · Check the new call msg received</i>' : ''}</span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
 const rowIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '60px' }) : null;
@@ -1828,10 +1828,10 @@ const chs = document.querySelectorAll('#storiesFeed .story-accordion-card');
 set('bnStoryT', chs.length ? 'Chapter ' + chs.length : 'Our chapters');
 set('bnStoryS', chs[0]?.querySelector('.story-accordion-title')?.textContent || '');
 const un = state.friends.filter((f) => unreadFor(f.uid)).length, rq = state.incoming.length;
-const ct = $('bnChatT'), ctxt = callSt.on ? (callSt.muted ? 'You are on call, the call is muted' : 'You are on call') : un ? 'New message' : rq ? rq + ' new request' + (rq > 1 ? 's' : '') : 'Welcome to chat';
+const ct = $('bnChatT'), wcu = wtCallUid(), ctxt = wcu ? 'Call' : un ? 'New message' : rq ? rq + ' new request' + (rq > 1 ? 's' : '') : 'Welcome to chat';
 if (ct && ct.textContent !== ctxt) { ct.textContent = ctxt; ct.classList.remove('swap'); void ct.offsetWidth; ct.classList.add('swap'); }
-ct?.classList.toggle('bn-new', !!un || callSt.on); ct?.classList.toggle('bn-call-mute', callSt.on && callSt.muted); $('bnChat')?.classList.toggle('has-new', !!un && !callSt.on); $('bnChat')?.classList.toggle('on-call', callSt.on); $('bnChat')?.classList.toggle('on-call-mute', callSt.on && callSt.muted);
-const dot = !!(un || rq) && !callSt.on;
+ct?.classList.toggle('bn-new', !!un || !!wcu); { let sb = $('bnChatS'); if (!sb && ct) { ct.insertAdjacentHTML('afterend', '<span id="bnChatS" class="wt-sub"></span>'); sb = $('bnChatS'); } if (sb) sb.textContent = wcu ? 'Check the new call msg received' : ''; } ct?.classList.toggle('bn-call-mute', callSt.on && callSt.muted); $('bnChat')?.classList.toggle('has-new', !!un && !callSt.on); $('bnChat')?.classList.toggle('on-call', callSt.on); $('bnChat')?.classList.toggle('on-call-mute', callSt.on && callSt.muted);
+const dot = !!(un || rq || wcu) && !callSt.on;
 $('bnChatDot').classList.toggle('hidden', !dot);
 }
 tick(); setInterval(tick, 1000);
@@ -2160,8 +2160,8 @@ call.ringTo = setTimeout(() => { if (call.incoming && call.incoming.id === id &&
 }, () => {});
 } catch (e) { console.error(e); }
 }
-onAuthStateChanged(O().auth, (u) => { if (!u) { stopCallListener(); endLocal(''); return; } if (callUid !== u.uid) listenCalls(u.uid); });
-$('cpCall').onclick = () => { if (!state.active) return toast('Open a chat first', 'info'); startCall(state.active); };
+onAuthStateChanged(O().auth, (u) => { if (!u) { stopCallListener(); endLocal(''); return; } });
+/* voice calls were replaced by the walkie talkie (see the v8 block at the end) */
 window.addEventListener('pagehide', (e) => { if (!e.persisted && call.id) { try { updateDoc(callDoc(call.id), { status: 'ended' }); } catch {} } });
 
 /* =========================================================
@@ -2352,3 +2352,268 @@ $('cpMenu').insertAdjacentHTML('afterbegin', `<button id="cpmKb" type="button">$
 $('cpmKb').onclick = () => { $('cpMenu').classList.remove('open'); if (cfg.on) disable(); else openPicker(); };
 apply();
 })();
+
+/* =========================================================
+v8 — WALKIE TALKIE (replaces voice calls) — paste at the VERY END of chat.js
+ • pull-the-needle engine start, hold-the-mic push-to-talk
+ • voice is encrypted on your phone with the same chat key as your messages (end-to-end)
+ • sent in small 0.32 s pieces, played back gap-free with a tiny cushion
+========================================================= */
+const WT_RATE = 16000, WT_CH = 5120, WT_RING = 16;
+var wt = { open: null, on: false, tx: false, p: 0, ctx: null, stream: null, src: null, node: null, mute: null, wl: false, ratio: 3, acc: 0, cnt: 0, pos: 0, out: [], seq: 0, lastSeq: 0, playAt: 0, rxUntil: 0, lvl: 0, unsub: null, chain: Promise.resolve(), sent: false, rf: null };
+var wtPeer = new Map(), wtCalls = new Map();
+
+/* ---- mu-law (8-bit voice) ---- */
+function mulawEnc(s) { let sign = (s >> 8) & 0x80; if (sign) s = -s; if (s > 32635) s = 32635; s += 0x84; let e = 7; for (let m = 0x4000; (s & m) === 0 && e > 0; m >>= 1) e--; return ~(sign | (e << 4) | ((s >> (e + 3)) & 0x0F)) & 0xFF; }
+function mulawDec(u) { u = ~u & 0xFF; const e = (u >> 4) & 7; let s = (((u & 0x0F) << 3) + 0x84) << e; s -= 0x84; return (u & 0x80) ? -s : s; }
+
+/* ---- who is calling me (needle up, and I'm not inside yet) ---- */
+function wtCallActive(uid) { return !!wtCalls && wtCalls.has(uid) && presence(uid).on && wt.open !== uid; }
+function wtCallUid() { if (!wtCalls) return null; for (const u of wtCalls.keys()) if (wtCallActive(u)) return u; return null; }
+function wtPresence(uid, pd) {
+if (!uid || uid === state.uid) return;
+const mine = !!(pd && pd.wtTo === state.uid);
+const on = !!(pd && pd.wtOn && mine);
+wtPeer.set(uid, { on, inn: !!(pd && pd.wtIn && mine) });
+const was = wtCalls.has(uid), ring = on && presence(uid).on && wt.open !== uid;
+if (ring) wtCalls.set(uid, pd.wtAt?.toMillis ? pd.wtAt.toMillis() : Date.now()); else wtCalls.delete(uid);
+if (ring && !was) {
+const at = wtCalls.get(uid);
+if (Date.now() - at < 120000) {
+const p = state.profiles.get(uid) || {};
+window.OSNotify?.push({ icon: '📻', label: 'Walkie talkie', title: '@' + (p.username || displayName(uid)), body: "I'm ready to talk in walkie talkie", key: 'wt:' + uid + ':' + Math.floor(at / 1000), onTap: () => { openConversation(uid); setTimeout(() => wtOpen(uid), 250); } });
+}
+}
+if (was !== ring) { state.sig = ''; renderAll(); }
+wtRefreshPeer();
+}
+const wtSet = (o) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), o, { merge: true }).catch(() => {}); };
+
+/* ---- sounds ---- */
+function wtTone(f, t, d, v, type) { const c = wt.ctx; const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function wtClick(t) { const c = wt.ctx, n = Math.floor(c.sampleRate * 0.025), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = 0.5; s.connect(g); g.connect(c.destination); s.start(t); }
+function wtEngineSound(on) {
+const c = wtAC(), t = c.currentTime;
+if (on) {
+for (let i = 0; i < 4; i++) wtClick(t + i * 0.06);
+const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(); o.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 360;
+o.frequency.setValueAtTime(28, t + 0.25); o.frequency.exponentialRampToValueAtTime(92, t + 0.7); o.frequency.exponentialRampToValueAtTime(58, t + 1.1);
+g.gain.setValueAtTime(0.0001, t + 0.25); g.gain.exponentialRampToValueAtTime(0.42, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+o.connect(lp); lp.connect(g); g.connect(c.destination); o.start(t + 0.25); o.stop(t + 1.35);
+wtTone(880, t + 1.15, 0.12); wtTone(1320, t + 1.27, 0.18);
+} else { wtTone(520, t, 0.12); wtTone(330, t + 0.11, 0.2); }
+}
+
+/* ---- audio context + mic ---- */
+function wtAC() {
+if (!wt.ctx) wt.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+if (wt.ctx.state === 'suspended') wt.ctx.resume().catch(() => {});
+return wt.ctx;
+}
+function wtRadio() {
+if (wt.rf) return wt.rf; const c = wtAC();
+const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
+const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600;
+const g = c.createGain(); g.gain.value = 1.5; hp.connect(lp); lp.connect(g); g.connect(c.destination); wt.rf = hp; return hp;
+}
+async function wtMicOpen() {
+if (wt.stream) return true;
+try { wt.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { return false; }
+const c = wtAC(); wt.src = c.createMediaStreamSource(wt.stream); wt.ratio = c.sampleRate / WT_RATE; wt.acc = wt.cnt = wt.pos = 0; wt.out = [];
+const mute = c.createGain(); mute.gain.value = 0; mute.connect(c.destination); wt.mute = mute;
+try {
+if (!c.audioWorklet) throw 0;
+if (!wt.wl) {
+const code = "class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const x=i[0]&&i[0][0];if(x){for(let k=0;k<x.length;k++){this.b[this.n++]=x[k];if(this.n===1024){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}registerProcessor('wt-cap',P)";
+await c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); wt.wl = true;
+}
+const node = new AudioWorkletNode(c, 'wt-cap'); node.port.onmessage = (e) => wtFeed(e.data); wt.src.connect(node); node.connect(mute); wt.node = node;
+} catch {
+const sp = c.createScriptProcessor(2048, 1, 1); sp.onaudioprocess = (e) => wtFeed(new Float32Array(e.inputBuffer.getChannelData(0))); wt.src.connect(sp); sp.connect(mute); wt.node = sp;
+}
+return true;
+}
+function wtMicClose() {
+try { wt.node && (wt.node.onaudioprocess = null); wt.node?.disconnect(); wt.src?.disconnect(); wt.mute?.disconnect(); } catch {}
+try { wt.stream?.getTracks().forEach((t) => t.stop()); } catch {}
+wt.node = wt.src = wt.mute = wt.stream = null; wt.lvl = 0;
+}
+
+/* ---- send ---- */
+function wtFeed(f) {
+let s = 0; for (let i = 0; i < f.length; i += 4) s += f[i] * f[i]; wt.lvl = Math.sqrt(s / Math.ceil(f.length / 4));
+if (!wt.tx) return;
+for (let i = 0; i < f.length; i++) {
+wt.acc += f[i]; wt.cnt++; wt.pos++;
+if (wt.pos >= wt.ratio) { wt.out.push(wt.acc / wt.cnt); wt.acc = 0; wt.cnt = 0; wt.pos -= wt.ratio; if (wt.out.length >= WT_CH) wtSend(wt.out.splice(0, WT_CH)); }
+}
+}
+async function wtSend(arr) {
+const uid = wt.open; if (!uid || !arr.length) return;
+const u8 = new Uint8Array(arr.length);
+for (let i = 0; i < arr.length; i++) u8[i] = mulawEnc((Math.max(-1, Math.min(1, arr[i] * 1.3)) * 32767) | 0);
+const seq = ++wt.seq; wt.sent = true;
+try {
+const e = await encBytes(await sharedKey(uid), u8);
+setDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkie', state.uid + '_' + (seq % WT_RING)), { from: state.uid, seq, iv: e.iv, d: e.ct }).catch(() => {});
+} catch {}
+}
+function wtTalk(on) {
+const ui = $('wtUI');
+if (on) {
+if (wt.tx || !wt.on) return; wt.tx = true; wt.acc = wt.cnt = wt.pos = 0; wt.out = [];
+ui.classList.add('tx'); $('wtMic').classList.add('down'); $('wtPtt').classList.add('down'); navigator.vibrate?.(14);
+const c = wtAC(); wtTone(1200, c.currentTime, 0.05, 0.12);
+} else {
+if (!wt.tx) return; wt.tx = false;
+if (wt.out.length > 400) wtSend(wt.out.splice(0)); else wt.out = [];
+ui.classList.remove('tx'); $('wtMic').classList.remove('down'); $('wtPtt').classList.remove('down');
+}
+}
+
+/* ---- receive ---- */
+function wtPlay(u8) {
+const c = wtAC(), n = u8.length, b = c.createBuffer(1, n, WT_RATE), ch = b.getChannelData(0);
+for (let i = 0; i < n; i++) ch[i] = mulawDec(u8[i]) / 32768;
+const s = c.createBufferSource(); s.buffer = b; s.connect(wtRadio());
+const now = c.currentTime;
+if (wt.playAt - now > 1.6) return;
+if (!wt.playAt || wt.playAt < now + 0.02) { wt.playAt = now + 0.22; }
+s.start(wt.playAt); wt.playAt += b.duration; wt.rxUntil = Date.now() + b.duration * 1000 + 350;
+}
+function wtListen(uid) {
+wtUnlisten(); let first = true; wt.lastSeq = 0; wt.playAt = 0;
+wt.unsub = onSnapshot(query(collection(D(), 'chats', chatId(state.uid, uid), 'walkie'), where('from', '==', uid)), (sn) => {
+if (first) { first = false; sn.docs.forEach((d) => { wt.lastSeq = Math.max(wt.lastSeq, d.data().seq || 0); }); return; }
+const items = []; sn.docChanges().forEach((c) => { if (c.type === 'removed') return; const d = c.doc.data(); if ((d.seq || 0) > wt.lastSeq) items.push(d); });
+items.sort((a, b) => a.seq - b.seq);
+items.forEach((d) => {
+wt.lastSeq = Math.max(wt.lastSeq, d.seq);
+wt.chain = wt.chain.then(async () => {
+if (!wt.on || wt.open !== uid) return;
+try { wtPlay(new Uint8Array(await decBytes(await sharedKey(uid), d.iv, d.d))); } catch {}
+});
+});
+}, () => {});
+}
+function wtUnlisten() { try { wt.unsub?.(); } catch {} wt.unsub = null; }
+
+/* ---- UI ---- */
+document.body.insertAdjacentHTML('beforeend', `<div id="wtUI" aria-hidden="true">
+<div class="wt-bg"></div>
+<header class="wt-top">
+<button id="wtBack" class="wt-ib" type="button" aria-label="Back">${IC.back(22)}</button>
+<button id="wtInfo" class="wt-ib" type="button" aria-label="How it works">i</button>
+<div class="wt-peer"><i id="wtDot" class="wt-dot off"></i><span><b id="wtName"></b><small id="wtSt">Offline</small></span></div>
+</header>
+<p class="wt-tip">Say <b>“over”</b> when you finish speaking.<br>When you get a command, end your reply with <b>“copy”</b> or <b>“roger”</b>.</p>
+<main class="wt-stage">
+<div class="wt-set" id="wtSet">
+<div class="wt-ant"><i></i></div>
+<button id="wtPtt" class="wt-ptt" type="button" tabindex="-1" aria-hidden="true"><span>PTT</span></button>
+<div class="wt-body">
+<div class="wt-brandrow"><span class="wt-led" id="wtLed"></span><span class="wt-brand">OUR SPACE</span><span class="wt-ch">CH 01</span></div>
+<div class="wt-grille"></div>
+<div class="wt-lcd"><div class="wt-lcdt" id="wtLcd">ENGINE OFF</div><div class="wt-meter" id="wtMeter">${'<i></i>'.repeat(14)}</div><div class="wt-lcdb"><span id="wtTxL">TX</span><span id="wtRxL">RX</span></div></div>
+</div>
+<div class="wt-lever" id="wtLever" aria-label="Engine needle">
+<span class="wt-lt">ON</span>
+<div class="wt-track" id="wtTrack"><i class="wt-fill" id="wtFill"></i><div class="wt-knob" id="wtKnob"><b></b></div></div>
+<span class="wt-lb">OFF</span>
+</div>
+</div>
+<div class="wt-state"><span class="wt-chip c-on" id="wtChOn">▲ Pull up · ON</span><span class="wt-chip c-off act" id="wtChOff">▼ Pull down · OFF</span></div>
+</main>
+<p class="wt-hint" id="wtHint">Pull the needle up to start the engine</p>
+<button id="wtMic" class="wt-mic" type="button" aria-label="Hold to talk"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.500" width="6" height="12" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/></svg><small>Hold</small></button>
+<div class="wt-intro" id="wtIntro"><div class="wt-card"><div class="wt-card-ic">📻</div><h3>Walkie Talkie</h3>
+<ol><li><b>Pull the needle up</b> to start the engine.</li><li><b>Hold the mic</b> (bottom right) and talk — let go to listen.</li><li>Finish with <b>“over”</b>. Answer a command with <b>“copy”</b> or <b>“roger”</b>.</li><li>Pull the needle <b>down</b> to switch the radio off.</li></ol>
+<p>🔒 Your voice is end-to-end encrypted.</p><button id="wtGot" type="button">Got it</button></div></div>
+</div>`);
+const wtUI = $('wtUI'), wtKnob = $('wtKnob'), wtTrack = $('wtTrack'), wtFill = $('wtFill');
+let wtTravel = 120, wtDrag = null;
+const wtMeasure = () => { wtTravel = Math.max(40, wtTrack.clientHeight - wtKnob.offsetHeight); };
+function wtSetP(p, anim) { wt.p = p; wtKnob.style.transition = anim ? 'transform .4s cubic-bezier(.3,1.6,.5,1)' : 'none'; wtKnob.style.transform = `translateY(${(1 - p) * wtTravel}px)`; wtFill.style.height = Math.max(0, Math.min(1, p)) * 100 + '%'; }
+function wtApplyState() {
+wtUI.classList.toggle('on', wt.on);
+$('wtChOn').classList.toggle('act', wt.on); $('wtChOff').classList.toggle('act', !wt.on);
+$('wtHint').textContent = wt.on ? 'Hold the mic to talk · release to listen' : 'Pull the needle up to start the engine';
+$('wtMic').classList.toggle('dis', !wt.on);
+}
+function wtRefreshPeer() {
+if (!wt.open) return; const uid = wt.open, pr = presence(uid), pd = wtPeer.get(uid) || {};
+$('wtDot').className = 'wt-dot ' + (pr.on ? 'on' : 'off'); $('wtName').textContent = displayName(uid);
+$('wtSt').textContent = !pr.on ? 'Offline' : pd.inn ? (pd.on ? 'Online · radio ON' : 'Online · in walkie talkie') : 'Online';
+}
+async function wtLever(on) {
+if (on === wt.on) return;
+if (on) {
+wtAC();
+if (!(await wtMicOpen())) { wtSetP(0, true); toast('Allow the microphone to use walkie talkie', 'error'); return; }
+wt.on = true; wtApplyState(); wtSetP(1, true);
+wtUI.classList.remove('boot'); void wtUI.offsetWidth; wtUI.classList.add('boot'); setTimeout(() => wtUI.classList.remove('boot'), 1500);
+wtEngineSound(true); navigator.vibrate?.([30, 40, 30, 40, 90]);
+wtSet({ wtOn: true, wtTo: wt.open, wtIn: true, wtAt: serverTimestamp() }); wakeOn();
+} else {
+wtTalk(false); wt.on = false; wtApplyState(); wtSetP(0, true); wtEngineSound(false); navigator.vibrate?.(30);
+wtSet({ wtOn: false }); wtMicClose(); wakeOff();
+}
+}
+$('wtLever').addEventListener('pointerdown', (e) => {
+if (!wt.open) return; e.preventDefault(); wtAC(); wtMeasure(); wtDrag = { y: e.clientY, p0: wt.on ? 1 : 0, raw: wt.on ? 1 : 0, step: -1 };
+$('wtLever').setPointerCapture?.(e.pointerId); wtUI.classList.add('pulling');
+});
+$('wtLever').addEventListener('pointermove', (e) => {
+if (!wtDrag) return; const raw = wtDrag.p0 - (e.clientY - wtDrag.y) / wtTravel; wtDrag.raw = raw;
+wtSetP(raw < 0 ? raw * 0.25 : raw > 1 ? 1 + (raw - 1) * 0.25 : raw, false);
+const st = Math.round(Math.max(0, Math.min(1, raw)) * 10); if (st !== wtDrag.step) { wtDrag.step = st; navigator.vibrate?.(6); }
+});
+const wtRelease = () => {
+if (!wtDrag) return; const d = wtDrag; wtDrag = null; wtUI.classList.remove('pulling');
+const want = !wt.on && d.raw > 0.72 ? true : wt.on && d.raw < 0.28 ? false : wt.on;
+if (want !== wt.on) wtLever(want); else wtSetP(wt.on ? 1 : 0, true);
+};
+['pointerup', 'pointercancel'].forEach((n) => $('wtLever').addEventListener(n, wtRelease));
+const wtMic = $('wtMic');
+wtMic.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!wt.on) { toast('Pull the needle up first', 'info'); navigator.vibrate?.(20); wtUI.classList.remove('nudge'); void wtUI.offsetWidth; wtUI.classList.add('nudge'); return; } wtMic.setPointerCapture?.(e.pointerId); wtTalk(true); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => wtMic.addEventListener(n, () => wtTalk(false)));
+wtMic.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden) wtTalk(false); });
+
+/* LCD, meter and lights */
+setInterval(() => {
+if (!wt.open) return;
+const rx = Date.now() < wt.rxUntil;
+wtUI.classList.toggle('rx', rx && !wt.tx);
+$('wtLcd').textContent = wt.tx ? 'TRANSMITTING' : rx ? 'RECEIVING' : wt.on ? 'READY' : 'ENGINE OFF';
+const bars = $('wtMeter').children, lv = wt.tx ? Math.min(1, wt.lvl * 7) : rx ? 0.35 + Math.random() * 0.65 : 0;
+for (let i = 0; i < bars.length; i++) bars[i].style.height = (lv > 0 ? Math.max(12, Math.min(100, lv * 100 * (0.55 + 0.45 * Math.sin(i * 0.9 + Date.now() / 90)))) : 10) + '%';
+}, 90);
+
+/* open / close */
+function wtOpen(uid) {
+if (!uid) return toast('Open a chat first', 'info');
+if (wt.open) return;
+wt.open = uid; wt.on = false; wt.seq = Date.now(); wt.sent = false;
+wtUI.classList.add('active'); wtUI.setAttribute('aria-hidden', 'false');
+requestAnimationFrame(() => { wtMeasure(); wtSetP(0, false); wtApplyState(); });
+wtSet({ wtIn: true, wtTo: uid, wtOn: false });
+wtPresence(uid, state.presence.get(uid)); wtListen(uid); wtRefreshPeer();
+let seen = false; try { seen = !!localStorage.getItem('os_wt_intro1'); } catch {}
+$('wtIntro').classList.toggle('show', !seen);
+}
+function wtClose() {
+if (!wt.open) return; const uid = wt.open;
+wtTalk(false); wt.on = false; wtMicClose(); wtUnlisten(); wakeOff();
+wtSet({ wtIn: false, wtOn: false });
+if (wt.sent) { const cid = chatId(state.uid, uid); for (let i = 0; i < WT_RING; i++) deleteDoc(doc(D(), 'chats', cid, 'walkie', state.uid + '_' + i)).catch(() => {}); }
+wt.open = null; wtUI.classList.remove('active', 'on', 'tx', 'rx'); wtUI.setAttribute('aria-hidden', 'true'); $('wtIntro').classList.remove('show');
+wtPresence(uid, state.presence.get(uid));
+}
+$('wtBack').onclick = wtClose;
+$('wtInfo').onclick = () => $('wtIntro').classList.add('show');
+$('wtGot').onclick = () => { $('wtIntro').classList.remove('show'); try { localStorage.setItem('os_wt_intro1', '1'); } catch {} };
+$('cpWalkie').onclick = () => { if (!state.active) return toast('Open a chat first', 'info'); wtOpen(state.active); };
+new MutationObserver(() => { if (!app.classList.contains('active')) wtClose(); }).observe(app, { attributes: true, attributeFilter: ['class'] });
+window.addEventListener('pagehide', () => { if (wt.open) wtSet({ wtIn: false, wtOn: false }); });
+setInterval(() => { $('cpWalkie')?.classList.toggle('ring', !!(state.active && wtCallActive(state.active))); }, 700);
