@@ -315,6 +315,34 @@ Wait 7s...
 </div>
 </section>
 </div>
+<script>
+/* load guard: if the app has not built its home screen after a while, say why and offer a clean reload */
+(function () {
+var last = '';
+function note(m) { m = String(m); if (last || /ServiceWorker|sw\.js/i.test(m)) return; last = m.slice(0, 220); } // keep the FIRST real error
+addEventListener('error', function (e) {
+var t = e.target;
+if (t && t.tagName === 'SCRIPT') note('could not load ' + (t.src || '').split('/').pop());
+else if (e.message) note(e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+}, true);
+addEventListener('unhandledrejection', function (e) { note('promise: ' + ((e.reason && e.reason.message) || e.reason)); });
+function show() {
+if (document.getElementById('bento') || document.getElementById('lgBox')) return;
+var d = document.createElement('div'); d.id = 'lgBox';
+d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:99999;padding:14px 16px;border-radius:18px;background:#1b130d;color:#f3e3c4;border:1px solid rgba(227,192,141,.55);box-shadow:0 14px 40px rgba(0,0,0,.6);font:500 14px/1.45 system-ui,sans-serif';
+d.innerHTML = '<b style="display:block;margin-bottom:4px;color:#ffe3a6">The app has not finished loading</b>' + (last ? '<span style="display:block;margin-bottom:8px;opacity:.8;font-size:12px;word-break:break-word">' + last.replace(/</g, '&lt;') + '</span>' : '<span style="display:block;margin-bottom:8px;opacity:.8;font-size:12px">Slow connection? Give it a moment, or reload fresh.</span>') + '<button id="lgGo" style="border:0;padding:10px 16px;border-radius:12px;font-weight:700;background:#e3b867;color:#1b120c">Reload fresh</button> <button id="lgX" style="border:0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1);color:#f3e3c4">Wait</button>';
+document.body.appendChild(d);
+document.getElementById('lgX').onclick = function () { d.remove(); setTimeout(show, 20000); };
+document.getElementById('lgGo').onclick = function () {
+var jobs = [];
+if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+if (window.caches) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }));
+Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+};
+}
+setTimeout(show, 15000);
+})();
+</script>
 <script type="module" src="app.js"></script>
 <script type="module" src="features.js"></script>
 <script type="module" src="premium.js"></script>
