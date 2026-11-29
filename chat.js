@@ -931,7 +931,7 @@ celebrate(uid, req.to === me); // true = I accepted, false = they accepted mine
 /* ---------- presence (online / last seen) ---------- */
 function startPresence() {
 if (hbTimer) return;
-const beat = (on) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), { online: on, lastSeen: serverTimestamp(), ...(on ? {} : { typing: false, typingTo: null, wtOn: false, wtIn: false }) }, { merge: true }).catch(() => {}); };
+const beat = (on) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), { online: on, lastSeen: serverTimestamp(), ...(on ? {} : { typing: false, typingTo: null, wtTx: null }) }, { merge: true }).catch(() => {}); };
 beat(!document.hidden); hbTimer = setInterval(() => { if (!document.hidden) beat(true); if (app.classList.contains('active') && state.profile) renderAll(); }, 30000);
 if (!presenceBound) {
 presenceBound = true;
@@ -1440,7 +1440,7 @@ $(id).onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; i
 });
 /* composer behaviour */
 let agRaf = 0;
-function autoGrow() { if (agRaf) return; agRaf = requestAnimationFrame(() => { agRaf = 0; input.style.height = '46px'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; }); }
+function autoGrow() { if (agRaf) return; agRaf = requestAnimationFrame(() => { agRaf = 0; if (input.value.length < 20 && input.value.indexOf('\n') < 0 && input.offsetHeight <= 46) return; input.style.height = '46px'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; }); }
 function updateComp() {
 const has = input.value.trim().length > 0 || !!rec;
 $('cpSend').classList.toggle('hide', !has); $('cpMic').classList.toggle('hide', has && !rec ? true : false); }
@@ -2354,62 +2354,115 @@ apply();
 })();
 
 /* =========================================================
-v8 — WALKIE TALKIE (replaces voice calls) — paste at the VERY END of chat.js
- • pull-the-needle engine start, hold-the-mic push-to-talk
- • voice is encrypted on your phone with the same chat key as your messages (end-to-end)
- • sent in small 0.32 s pieces, played back gap-free with a tiny cushion
+v9 — WALKIE TALKIE (replaces voice calls) — paste at the VERY END of chat.js
+ • store-and-forward: messages reach your friend even when they are offline (or the radio is off)
+ • end-to-end encrypted with the same chat key as your messages
+ • the engine stays ON until the needle is pulled down (or the tab / browser is closed)
+ • heard messages are deleted from storage 15 minutes after they were played
 ========================================================= */
-const WT_RATE = 16000, WT_CH = 5120, WT_RING = 16;
-var wt = { open: null, on: false, tx: false, p: 0, ctx: null, stream: null, src: null, node: null, mute: null, wl: false, ratio: 3, acc: 0, cnt: 0, pos: 0, out: [], seq: 0, lastSeq: 0, playAt: 0, rxUntil: 0, lvl: 0, unsub: null, chain: Promise.resolve(), sent: false, rf: null };
-var wtPeer = new Map(), wtCalls = new Map();
+const WT_RATE = 16000, WT_CH = 6400, WT_KEEP = 15 * 60 * 1000;
+var wt = { open: null, peer: null, on: false, tx: false, p: 0, ctx: null, stream: null, src: null, node: null, mute: null, wl: false, ratio: 3, acc: 0, cnt: 0, pos: 0, out: [], mid: '', ci: 0, wr: [], samples: 0, tok: 0, txState: '', txClr: 0, playAt: 0, rxUntil: 0, lvl: 0, rf: null, verb: null, srcs: [], chain: Promise.resolve(), pumping: false };
+var wtPeer = new Map(), wtCalls = new Map(), wtMeta = new Map(), wtRxTx = new Map(), wtLive = new Map(), wtHandled = new Set(), wtDel = new Set(), wtWatch = new Map(), wtNotified = new Set();
+var wtNow = null, wtBatch = null;
+const wtSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const wtRace = (p, ms) => Promise.race([p, wtSleep(ms).then(() => false)]);
 
-/* ---- mu-law (8-bit voice) ---- */
+/* ---- 8-bit mu-law voice ---- */
 function mulawEnc(s) { let sign = (s >> 8) & 0x80; if (sign) s = -s; if (s > 32635) s = 32635; s += 0x84; let e = 7; for (let m = 0x4000; (s & m) === 0 && e > 0; m >>= 1) e--; return ~(sign | (e << 4) | ((s >> (e + 3)) & 0x0F)) & 0xFF; }
 function mulawDec(u) { u = ~u & 0xFF; const e = (u >> 4) & 7; let s = (((u & 0x0F) << 3) + 0x84) << e; s -= 0x84; return (u & 0x80) ? -s : s; }
 
-/* ---- who is calling me (needle up, and I'm not inside yet) ---- */
-function wtCallActive(uid) { return !!wtCalls && wtCalls.has(uid) && presence(uid).on && wt.open !== uid; }
-function wtCallUid() { if (!wtCalls) return null; for (const u of wtCalls.keys()) if (wtCallActive(u)) return u; return null; }
+/* ---- pending messages + "call" marker ---- */
+const wtMs = (t) => (t && t.toMillis ? t.toMillis() : 0);
+function wtPending(uid) { const mm = wtMeta && wtMeta.get(uid); if (!mm) return []; return [...mm.values()].filter((m) => !m.playedAt && !wtHandled.has(m.mid) && m.n > 0).sort((a, b) => wtMs(a.at) - wtMs(b.at)); }
+function wtPendingCount(uid) { return wtPending(uid).length; }
+function wtCallActive(uid) { if (!wtCalls || wt.open === uid) return false; return (wtCalls.has(uid) && presence(uid).on) || wtPendingCount(uid) > 0; }
+function wtCallUid() { if (!wtCalls) return null; for (const f of state.friends) if (wtCallActive(f.uid)) return f.uid; return null; }
+const wtSet = (o) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), o, { merge: true }).catch(() => {}); };
+const wtName = (uid) => '@' + ((state.profiles.get(uid) || {}).username || displayName(uid));
+
 function wtPresence(uid, pd) {
 if (!uid || uid === state.uid) return;
-const mine = !!(pd && pd.wtTo === state.uid);
-const on = !!(pd && pd.wtOn && mine);
+wtMetaWatch(uid);
+const mine = !!(pd && pd.wtTo === state.uid), on = !!(pd && pd.wtOn && mine);
 wtPeer.set(uid, { on, inn: !!(pd && pd.wtIn && mine) });
+wtRxTx.set(uid, pd && pd.wtTx && mine ? pd.wtTx : null);
 const was = wtCalls.has(uid), ring = on && presence(uid).on && wt.open !== uid;
-if (ring) wtCalls.set(uid, pd.wtAt?.toMillis ? pd.wtAt.toMillis() : Date.now()); else wtCalls.delete(uid);
+if (ring) wtCalls.set(uid, wtMs(pd.wtAt) || Date.now()); else wtCalls.delete(uid);
 if (ring && !was) {
 const at = wtCalls.get(uid);
-if (Date.now() - at < 120000) {
-const p = state.profiles.get(uid) || {};
-window.OSNotify?.push({ icon: '📻', label: 'Walkie talkie', title: '@' + (p.username || displayName(uid)), body: "I'm ready to talk in walkie talkie", key: 'wt:' + uid + ':' + Math.floor(at / 1000), onTap: () => { openConversation(uid); setTimeout(() => wtOpen(uid), 250); } });
+if (Date.now() - at < 120000) window.OSNotify?.push({ icon: '📻', label: 'Walkie talkie', title: wtName(uid), body: "I'm ready to talk in walkie talkie", key: 'wt:' + uid + ':' + Math.floor(at / 1000), onTap: () => { openConversation(uid); setTimeout(() => wtOpen(uid), 250); } });
 }
-}
+if (wt.on && wt.peer === uid && wtRxTx.get(uid)) wtLiveStart(uid, wtRxTx.get(uid));
 if (was !== ring) { state.sig = ''; renderAll(); }
-wtRefreshPeer();
-}
-const wtSet = (o) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), o, { merge: true }).catch(() => {}); };
-
-/* ---- sounds ---- */
-function wtTone(f, t, d, v, type) { const c = wt.ctx; const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
-function wtClick(t) { const c = wt.ctx, n = Math.floor(c.sampleRate * 0.025), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = c.createBufferSource(); s.buffer = b; const g = c.createGain(); g.gain.value = 0.5; s.connect(g); g.connect(c.destination); s.start(t); }
-function wtEngineSound(on) {
-const c = wtAC(), t = c.currentTime;
-if (on) {
-for (let i = 0; i < 4; i++) wtClick(t + i * 0.06);
-const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(); o.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 360;
-o.frequency.setValueAtTime(28, t + 0.25); o.frequency.exponentialRampToValueAtTime(92, t + 0.7); o.frequency.exponentialRampToValueAtTime(58, t + 1.1);
-g.gain.setValueAtTime(0.0001, t + 0.25); g.gain.exponentialRampToValueAtTime(0.42, t + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
-o.connect(lp); lp.connect(g); g.connect(c.destination); o.start(t + 0.25); o.stop(t + 1.35);
-wtTone(880, t + 1.15, 0.12); wtTone(1320, t + 1.27, 0.18);
-} else { wtTone(520, t, 0.12); wtTone(330, t + 0.11, 0.2); }
+wtRefreshPeer(); wtDisp();
 }
 
-/* ---- audio context + mic ---- */
+/* ---- message list of a friend (always watched, so the count is ready the moment you open the screen) ---- */
+function wtMetaWatch(uid) {
+if (wtWatch.has(uid) || !state.uid) return;
+let first = true; wtWatch.set(uid, true);
+try {
+wtWatch.set(uid, onSnapshot(collection(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', uid, 'm'), (sn) => {
+const mm = wtMeta.get(uid) || new Map(); wtMeta.set(uid, mm);
+sn.docChanges().forEach((c) => { if (c.type === 'removed') mm.delete(c.doc.id); else mm.set(c.doc.id, { mid: c.doc.id, ...c.doc.data({ serverTimestamps: 'estimate' }) }); });
+mm.forEach((m) => { if (!m.playedAt && wtLive.has(m.mid)) wtLiveFinish(uid, m); });
+wtPending(uid).forEach((m) => { if (!first && !wtNotified.has(m.mid) && wt.open !== uid && !(wt.on && wt.peer === uid)) window.OSNotify?.push({ icon: '📻', label: 'Walkie talkie', title: wtName(uid), body: 'Sent you a walkie talkie msg', key: 'wt:' + uid + ':m' + m.mid, onTap: () => { openConversation(uid); setTimeout(() => wtOpen(uid), 250); } }); wtNotified.add(m.mid); });
+first = false; wtSweep();
+if (wt.on && wt.peer === uid) wtPump();
+state.sig = ''; renderAll(); wtDisp();
+}, () => {}));
+} catch { wtWatch.delete(uid); }
+}
+
+/* ---- deleting heard messages (15 minutes after they were played) ---- */
+function wtDeleteMsg(uid, m) {
+if (wtDel.has(m.mid)) return; wtDel.add(m.mid); const cid = chatId(state.uid, uid);
+for (let i = 0; i < (m.n || 0); i++) deleteDoc(doc(D(), 'chats', cid, 'walkieFrom', uid, 'c', m.mid + '_' + i)).catch(() => {});
+deleteDoc(doc(D(), 'chats', cid, 'walkieFrom', uid, 'm', m.mid)).catch(() => {});
+}
+function wtSweep() { const now = Date.now(); wtMeta.forEach((mm, uid) => mm.forEach((m) => { const p = wtMs(m.playedAt); if (p && now - p >= WT_KEEP) wtDeleteMsg(uid, m); })); }
+setInterval(wtSweep, 60000);
+async function wtMarkPlayed(uid, m) {
+const at = Date.now(); m.playedAt = { toMillis: () => at };
+try { await updateDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', uid, 'm', m.mid), { playedAt: serverTimestamp() }); } catch {}
+setTimeout(wtSweep, WT_KEEP + 2000); state.sig = ''; renderAll(); wtDisp();
+}
+
+/* ---- premium sounds ---- */
 function wtAC() {
 if (!wt.ctx) wt.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
 if (wt.ctx.state === 'suspended') wt.ctx.resume().catch(() => {});
 return wt.ctx;
 }
+function wtVerb() {
+if (wt.verb) return wt.verb; const c = wtAC(), len = Math.floor(c.sampleRate * 1.4), b = c.createBuffer(2, len, c.sampleRate);
+for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+const cv = c.createConvolver(); cv.buffer = b; const g = c.createGain(); g.gain.value = 0.55; cv.connect(g); g.connect(c.destination); wt.verb = cv; return cv;
+}
+function wtNote(f, t, d, v) {
+const c = wt.ctx, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
+o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = 0.16;
+g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+o.connect(g); o2.connect(g2); g2.connect(g); g.connect(c.destination); g.connect(wtVerb()); o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05);
+}
+function wtThunk(t, v) { const c = wt.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.14); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2); }
+function wtSoftClick(t) { const c = wt.ctx, n = Math.floor(c.sampleRate * 0.02), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800; const g = c.createGain(); g.gain.value = 0.35; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); }
+function wtSweepSound(t, from, to, d, v) { const c = wt.ctx, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); }
+function wtEngineSound(on) {
+const c = wtAC(), t = c.currentTime;
+if (on) {
+wtThunk(t, 0.5); wtSoftClick(t + 0.03); wtSoftClick(t + 0.08); wtSweepSound(t + 0.08, 380, 2600, 0.6, 0.1);
+[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => wtNote(f, t + 0.22 + i * 0.1, 1.15, 0.2));
+wtNote(130.81, t + 0.2, 1.3, 0.16); wtNote(196, t + 0.2, 1.3, 0.1);
+} else {
+wtThunk(t, 0.32); wtSweepSound(t, 2200, 360, 0.5, 0.07);
+[783.99, 587.33, 392].forEach((f, i) => wtNote(f, t + 0.05 + i * 0.11, 0.8, 0.15));
+}
+}
+const wtPipOn = () => { const c = wtAC(); wtNote(1760, c.currentTime, 0.12, 0.09); };
+const wtPipOff = () => { const c = wtAC(), t = c.currentTime; wtNote(1175, t, 0.1, 0.09); wtNote(880, t + 0.08, 0.14, 0.08); };
+
+/* ---- microphone ---- */
 function wtRadio() {
 if (wt.rf) return wt.rf; const c = wtAC();
 const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
@@ -2434,12 +2487,12 @@ const sp = c.createScriptProcessor(2048, 1, 1); sp.onaudioprocess = (e) => wtFee
 return true;
 }
 function wtMicClose() {
-try { wt.node && (wt.node.onaudioprocess = null); wt.node?.disconnect(); wt.src?.disconnect(); wt.mute?.disconnect(); } catch {}
+try { if (wt.node) wt.node.onaudioprocess = null; wt.node?.disconnect(); wt.src?.disconnect(); wt.mute?.disconnect(); } catch {}
 try { wt.stream?.getTracks().forEach((t) => t.stop()); } catch {}
 wt.node = wt.src = wt.mute = wt.stream = null; wt.lvl = 0;
 }
 
-/* ---- send ---- */
+/* ---- SEND: every piece is encrypted, stored, and finally "sealed" with a message record ---- */
 function wtFeed(f) {
 let s = 0; for (let i = 0; i < f.length; i += 4) s += f[i] * f[i]; wt.lvl = Math.sqrt(s / Math.ceil(f.length / 4));
 if (!wt.tx) return;
@@ -2448,57 +2501,118 @@ wt.acc += f[i]; wt.cnt++; wt.pos++;
 if (wt.pos >= wt.ratio) { wt.out.push(wt.acc / wt.cnt); wt.acc = 0; wt.cnt = 0; wt.pos -= wt.ratio; if (wt.out.length >= WT_CH) wtSend(wt.out.splice(0, WT_CH)); }
 }
 }
-async function wtSend(arr) {
-const uid = wt.open; if (!uid || !arr.length) return;
-const u8 = new Uint8Array(arr.length);
-for (let i = 0; i < arr.length; i++) u8[i] = mulawEnc((Math.max(-1, Math.min(1, arr[i] * 1.3)) * 32767) | 0);
-const seq = ++wt.seq; wt.sent = true;
+function wtSend(arr) {
+const uid = wt.open, mid = wt.mid, i = wt.ci++; wt.samples += arr.length;
+const p = (async () => {
 try {
+const u8 = new Uint8Array(arr.length);
+for (let k = 0; k < arr.length; k++) u8[k] = mulawEnc((Math.max(-1, Math.min(1, arr[k] * 1.3)) * 32767) | 0);
 const e = await encBytes(await sharedKey(uid), u8);
-setDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkie', state.uid + '_' + (seq % WT_RING)), { from: state.uid, seq, iv: e.iv, d: e.ct }).catch(() => {});
+return await wtRace(setDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', state.uid, 'c', mid + '_' + i), { from: state.uid, mid, i, iv: e.iv, d: e.ct }).then(() => true), 9000);
+} catch { return false; }
+})();
+wt.wr.push(p);
+}
+function wtTxState(s, ms) { wt.txState = s; clearTimeout(wt.txClr); if (ms) { const me = wt.tok; wt.txClr = setTimeout(() => { if (wt.tok === me && wt.txState === s) wt.txState = ''; }, ms); } }
+function wtDropChunks(uid, mid, n) { const cid = chatId(state.uid, uid); for (let i = 0; i < n; i++) deleteDoc(doc(D(), 'chats', cid, 'walkieFrom', state.uid, 'c', mid + '_' + i)).catch(() => {}); }
+async function wtFinish(uid, mid, n, wr, my) {
+let ok = false;
+try {
+const res = await Promise.all(wr);
+if (res.every(Boolean)) ok = await wtRace(setDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', state.uid, 'm', mid), { from: state.uid, to: uid, n, at: serverTimestamp() }).then(() => true), 9000);
 } catch {}
+if (!ok) wtDropChunks(uid, mid, n);
+if (wt.tok === my) wtTxState(ok ? 'done' : 'fail', ok ? 2600 : 4500);
 }
 function wtTalk(on) {
 const ui = $('wtUI');
 if (on) {
-if (wt.tx || !wt.on) return; wt.tx = true; wt.acc = wt.cnt = wt.pos = 0; wt.out = [];
-ui.classList.add('tx'); $('wtMic').classList.add('down'); $('wtPtt').classList.add('down'); navigator.vibrate?.(14);
-const c = wtAC(); wtTone(1200, c.currentTime, 0.05, 0.12);
+if (wt.tx || !wt.on || !wt.open) return;
+wt.mid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); wt.ci = 0; wt.wr = []; wt.samples = 0; wt.acc = wt.cnt = wt.pos = 0; wt.out = []; wt.tx = true; wt.tok++;
+wtTxState('listening'); wtSet({ wtTx: wt.mid, wtTo: wt.open, wtIn: true });
+ui.classList.add('tx'); $('wtMic').classList.add('down'); $('wtPtt').classList.add('down'); navigator.vibrate?.(14); wtPipOn();
 } else {
 if (!wt.tx) return; wt.tx = false;
-if (wt.out.length > 400) wtSend(wt.out.splice(0)); else wt.out = [];
-ui.classList.remove('tx'); $('wtMic').classList.remove('down'); $('wtPtt').classList.remove('down');
+const uid = wt.open, mid = wt.mid, my = wt.tok;
+if (wt.out.length > 200) wtSend(wt.out.splice(0)); wt.out = [];
+ui.classList.remove('tx'); $('wtMic').classList.remove('down'); $('wtPtt').classList.remove('down'); wtSet({ wtTx: null }); wtPipOff();
+if (!wt.ci || wt.samples < 1600) { if (wt.ci) wtDropChunks(uid, mid, wt.ci); wtTxState(''); return; }
+wtTxState('sending'); wtFinish(uid, mid, wt.ci, wt.wr, my);
 }
 }
 
-/* ---- receive ---- */
-function wtPlay(u8) {
+/* ---- RECEIVE: live while your friend talks, or from storage ---- */
+function wtPlay(u8, force) {
 const c = wtAC(), n = u8.length, b = c.createBuffer(1, n, WT_RATE), ch = b.getChannelData(0);
 for (let i = 0; i < n; i++) ch[i] = mulawDec(u8[i]) / 32768;
 const s = c.createBufferSource(); s.buffer = b; s.connect(wtRadio());
 const now = c.currentTime;
-if (wt.playAt - now > 1.6) return;
-if (!wt.playAt || wt.playAt < now + 0.02) { wt.playAt = now + 0.22; }
+if (!force && wt.playAt - now > 1.6) return;
+if (!wt.playAt || wt.playAt < now + 0.02) wt.playAt = now + 0.22;
 s.start(wt.playAt); wt.playAt += b.duration; wt.rxUntil = Date.now() + b.duration * 1000 + 350;
+wt.srcs.push(s); s.onended = () => { const k = wt.srcs.indexOf(s); if (k >= 0) wt.srcs.splice(k, 1); };
 }
-function wtListen(uid) {
-wtUnlisten(); let first = true; wt.lastSeq = 0; wt.playAt = 0;
-wt.unsub = onSnapshot(query(collection(D(), 'chats', chatId(state.uid, uid), 'walkie'), where('from', '==', uid)), (sn) => {
-if (first) { first = false; sn.docs.forEach((d) => { wt.lastSeq = Math.max(wt.lastSeq, d.data().seq || 0); }); return; }
-const items = []; sn.docChanges().forEach((c) => { if (c.type === 'removed') return; const d = c.doc.data(); if ((d.seq || 0) > wt.lastSeq) items.push(d); });
-items.sort((a, b) => a.seq - b.seq);
-items.forEach((d) => {
-wt.lastSeq = Math.max(wt.lastSeq, d.seq);
-wt.chain = wt.chain.then(async () => {
-if (!wt.on || wt.open !== uid) return;
-try { wtPlay(new Uint8Array(await decBytes(await sharedKey(uid), d.iv, d.d))); } catch {}
-});
-});
+function wtStopAudio() { wt.srcs.forEach((s) => { try { s.stop(); } catch {} }); wt.srcs = []; wt.playAt = 0; wt.rxUntil = 0; }
+function wtLiveStart(uid, mid) {
+if (wtLive.has(mid) || wtHandled.has(mid)) return;
+const e = { uid, next: 0, buf: new Map(), un: null, fin: false }; wtLive.set(mid, e); wtHandled.add(mid);
+try {
+e.un = onSnapshot(query(collection(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', uid, 'c'), where('mid', '==', mid)), (sn) => {
+sn.docChanges().forEach((c) => { if (c.type === 'removed') return; const d = c.doc.data(); if (d.i >= e.next && !e.buf.has(d.i)) e.buf.set(d.i, d); });
+wtLiveDrain(e);
 }, () => {});
+} catch {}
+setTimeout(() => { if (wtLive.get(mid) === e && !e.fin) { try { e.un?.(); } catch {} wtLive.delete(mid); } }, 120000);
 }
-function wtUnlisten() { try { wt.unsub?.(); } catch {} wt.unsub = null; }
+function wtLiveDrain(e) {
+wt.chain = wt.chain.then(async () => {
+while (e.buf.has(e.next)) {
+const d = e.buf.get(e.next); e.buf.delete(e.next); e.next++;
+try { wtPlay(new Uint8Array(await decBytes(await sharedKey(e.uid), d.iv, d.d))); } catch {}
+}
+});
+}
+async function wtLiveFinish(uid, m) {
+const e = wtLive.get(m.mid); if (!e || e.fin) return; e.fin = true;
+try { for (let i = e.next; i < m.n; i++) { if (e.buf.has(i)) continue; const s = await getDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', uid, 'c', m.mid + '_' + i)); if (s.exists()) e.buf.set(i, s.data()); } } catch {}
+wt.chain = wt.chain.then(async () => {
+for (let i = e.next; i < m.n; i++) { const d = e.buf.get(i); if (d) { try { wtPlay(new Uint8Array(await decBytes(await sharedKey(uid), d.iv, d.d))); } catch {} } }
+e.next = m.n;
+});
+await wt.chain; try { e.un?.(); } catch {} wtLive.delete(m.mid);
+const rem = wt.ctx ? Math.max(0, wt.playAt - wt.ctx.currentTime) : 0;
+setTimeout(() => wtMarkPlayed(uid, m), rem * 1000 + 200);
+}
+async function wtPlayStored(uid, m) {
+const cid = chatId(state.uid, uid), n = m.n, key = await sharedKey(uid), prom = [];
+const at = (i) => prom[i] || (prom[i] = getDoc(doc(D(), 'chats', cid, 'walkieFrom', uid, 'c', m.mid + '_' + i)).then((s) => (s.exists() ? s.data() : null)).catch(() => null));
+for (let i = 0; i < Math.min(6, n); i++) at(i);
+const c = wtAC();
+for (let i = 0; i < n; i++) {
+if (!wt.on || wt.peer !== uid) return false;
+while (wt.playAt - c.currentTime > 2 && wt.on) await wtSleep(150);
+const d = await at(i); if (i + 6 < n) at(i + 6);
+if (d) { try { wtPlay(new Uint8Array(await decBytes(key, d.iv, d.d)), true); } catch {} }
+}
+while (wt.on && wt.peer === uid && wt.playAt - c.currentTime > 0.05) await wtSleep(120);
+return wt.on && wt.peer === uid;
+}
+async function wtPump() {
+if (wt.pumping || !wt.on || !wt.peer) return; wt.pumping = true; const uid = wt.peer;
+try {
+while (wt.on && wt.peer === uid) {
+if (wtLive.size || wtRxTx.get(uid)) { await wtSleep(250); continue; }
+const list = wtPending(uid); if (!list.length) break;
+if (!wtBatch || wtBatch.k >= wtBatch.N) wtBatch = { N: list.length, k: 0 };
+const m = list[0]; wtBatch.k++; wtNow = { uid, mid: m.mid, k: wtBatch.k, N: wtBatch.N }; wtHandled.add(m.mid); wtDisp();
+let done = false; try { done = await wtPlayStored(uid, m); } catch {}
+if (done) await wtMarkPlayed(uid, m); else { wtHandled.delete(m.mid); break; }
+wtNow = null;
+}
+} finally { wt.pumping = false; wtNow = null; wtBatch = null; wtDisp(); }
+}
 
-/* ---- UI ---- */
+/* ---- screen ---- */
 document.body.insertAdjacentHTML('beforeend', `<div id="wtUI" aria-hidden="true">
 <div class="wt-bg"></div>
 <header class="wt-top">
@@ -2513,7 +2627,7 @@ document.body.insertAdjacentHTML('beforeend', `<div id="wtUI" aria-hidden="true"
 <button id="wtPtt" class="wt-ptt" type="button" tabindex="-1" aria-hidden="true"><span>PTT</span></button>
 <div class="wt-body">
 <div class="wt-brandrow"><span class="wt-led" id="wtLed"></span><span class="wt-brand">OUR SPACE</span><span class="wt-ch">CH 01</span></div>
-<div class="wt-grille"></div>
+<div class="wt-grille" id="wtDisp" data-k=""><div class="wt-dl1" id="wtD1"></div><div class="wt-dl2" id="wtD2"></div></div>
 <div class="wt-lcd"><div class="wt-lcdt" id="wtLcd">ENGINE OFF</div><div class="wt-meter" id="wtMeter">${'<i></i>'.repeat(14)}</div><div class="wt-lcdb"><span id="wtTxL">TX</span><span id="wtRxL">RX</span></div></div>
 </div>
 <div class="wt-lever" id="wtLever" aria-label="Engine needle">
@@ -2527,9 +2641,10 @@ document.body.insertAdjacentHTML('beforeend', `<div id="wtUI" aria-hidden="true"
 <p class="wt-hint" id="wtHint">Pull the needle up to start the engine</p>
 <button id="wtMic" class="wt-mic" type="button" aria-label="Hold to talk"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.500" width="6" height="12" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/></svg><small>Hold</small></button>
 <div class="wt-intro" id="wtIntro"><div class="wt-card"><div class="wt-card-ic">📻</div><h3>Walkie Talkie</h3>
-<ol><li><b>Pull the needle up</b> to start the engine.</li><li><b>Hold the mic</b> (bottom right) and talk — let go to listen.</li><li>Finish with <b>“over”</b>. Answer a command with <b>“copy”</b> or <b>“roger”</b>.</li><li>Pull the needle <b>down</b> to switch the radio off.</li></ol>
+<ol><li><b>Pull the needle up</b> to start the engine.</li><li><b>Hold the mic</b> (bottom right) and talk — let go to listen.</li><li>Finish with <b>“over”</b>. Answer a command with <b>“copy”</b> or <b>“roger”</b>.</li><li>Your friend offline? Your message waits for them.</li><li>The engine stays ON until you pull the needle <b>down</b>.</li></ol>
 <p>🔒 Your voice is end-to-end encrypted.</p><button id="wtGot" type="button">Got it</button></div></div>
-</div>`);
+</div>
+<div id="wtLeave" class="wt-leave" role="status"><span class="wt-leave-ic">📻</span><span class="wt-leave-tx"><b>Walkie talkie is still ON</b>If not using walkie talkie turn it off by pulling the needle down.</span><button id="wtLeaveOk" type="button">OK</button></div>`);
 const wtUI = $('wtUI'), wtKnob = $('wtKnob'), wtTrack = $('wtTrack'), wtFill = $('wtFill');
 let wtTravel = 120, wtDrag = null;
 const wtMeasure = () => { wtTravel = Math.max(40, wtTrack.clientHeight - wtKnob.offsetHeight); };
@@ -2545,18 +2660,42 @@ if (!wt.open) return; const uid = wt.open, pr = presence(uid), pd = wtPeer.get(u
 $('wtDot').className = 'wt-dot ' + (pr.on ? 'on' : 'off'); $('wtName').textContent = displayName(uid);
 $('wtSt').textContent = !pr.on ? 'Offline' : pd.inn ? (pd.on ? 'Online · radio ON' : 'Online · in walkie talkie') : 'Online';
 }
+/* the black display */
+function wtDispText() {
+const uid = wt.open; if (!uid) return ['', '', ''];
+if (wt.txState === 'listening') return ['Listening…', '', 'listen'];
+if (wt.txState === 'sending') return ['Sending…', 'keep the radio open', 'send'];
+if (wt.txState === 'done') return ['Transmitted ✓', '', 'done'];
+if (wt.txState === 'fail') return ["Couldn't transmit", 'check your internet and try again', 'fail'];
+if (wtRxTx.get(uid)) return [wtName(uid), 'is transmitting msg to you, hold on…', 'tx'];
+if (wtNow && wtNow.uid === uid) return ['Msg ' + wtNow.k + ' playing…', wtNow.N > 1 ? 'of ' + wtNow.N + ' from ' + wtName(uid) : 'from ' + wtName(uid), 'play'];
+const pend = wtPendingCount(uid);
+if (pend) return [pend + (pend > 1 ? ' msgs' : ' msg') + ' received', wt.on ? 'playing next…' : 'pull the needle up to listen', 'recv'];
+return ['', '', ''];
+}
+function wtDisp() {
+const el = $('wtDisp'); if (!el) return; const [a, b, k] = wtDispText();
+const d1 = $('wtD1'), d2 = $('wtD2');
+if (el.dataset.k !== k || d1.textContent !== a || d2.textContent !== b) {
+d1.textContent = a; d2.textContent = b; el.dataset.k = k; d1.classList.toggle('u', k === 'tx');
+el.classList.remove('pop'); void el.offsetWidth; if (k) el.classList.add('pop');
+}
+}
 async function wtLever(on) {
-if (on === wt.on) return;
+if (on === wt.on || !wt.open) return;
 if (on) {
 wtAC();
 if (!(await wtMicOpen())) { wtSetP(0, true); toast('Allow the microphone to use walkie talkie', 'error'); return; }
-wt.on = true; wtApplyState(); wtSetP(1, true);
+wt.on = true; wt.peer = wt.open; wtApplyState(); wtSetP(1, true);
 wtUI.classList.remove('boot'); void wtUI.offsetWidth; wtUI.classList.add('boot'); setTimeout(() => wtUI.classList.remove('boot'), 1500);
 wtEngineSound(true); navigator.vibrate?.([30, 40, 30, 40, 90]);
-wtSet({ wtOn: true, wtTo: wt.open, wtIn: true, wtAt: serverTimestamp() }); wakeOn();
+wtSet({ wtOn: true, wtTo: wt.peer, wtIn: true, wtAt: serverTimestamp() }); wakeOn();
+const live = wtRxTx.get(wt.peer); if (live) wtLiveStart(wt.peer, live);
+wtPump();
 } else {
 wtTalk(false); wt.on = false; wtApplyState(); wtSetP(0, true); wtEngineSound(false); navigator.vibrate?.(30);
-wtSet({ wtOn: false }); wtMicClose(); wakeOff();
+wtStopAudio(); wtLive.forEach((e) => { try { e.un?.(); } catch {} }); wtLive.clear(); wtNow = null; wtBatch = null;
+wtSet({ wtOn: false }); wtMicClose(); wakeOff(); wt.peer = null; wtDisp();
 }
 }
 $('wtLever').addEventListener('pointerdown', (e) => {
@@ -2580,40 +2719,49 @@ wtMic.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!wt.on) {
 wtMic.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) wtTalk(false); });
 
-/* LCD, meter and lights */
 setInterval(() => {
 if (!wt.open) return;
 const rx = Date.now() < wt.rxUntil;
 wtUI.classList.toggle('rx', rx && !wt.tx);
-$('wtLcd').textContent = wt.tx ? 'TRANSMITTING' : rx ? 'RECEIVING' : wt.on ? 'READY' : 'ENGINE OFF';
+const t = wt.tx ? 'TRANSMITTING' : rx ? 'RECEIVING' : wt.on ? 'READY' : 'ENGINE OFF'; const lc = $('wtLcd'); if (lc.textContent !== t) lc.textContent = t;
 const bars = $('wtMeter').children, lv = wt.tx ? Math.min(1, wt.lvl * 7) : rx ? 0.35 + Math.random() * 0.65 : 0;
 for (let i = 0; i < bars.length; i++) bars[i].style.height = (lv > 0 ? Math.max(12, Math.min(100, lv * 100 * (0.55 + 0.45 * Math.sin(i * 0.9 + Date.now() / 90)))) : 10) + '%';
+wtDisp();
 }, 90);
 
-/* open / close */
-function wtOpen(uid) {
+/* open / leave — leaving does NOT turn the engine off */
+async function wtOpen(uid) {
 if (!uid) return toast('Open a chat first', 'info');
 if (wt.open) return;
-wt.open = uid; wt.on = false; wt.seq = Date.now(); wt.sent = false;
-wtUI.classList.add('active'); wtUI.setAttribute('aria-hidden', 'false');
-requestAnimationFrame(() => { wtMeasure(); wtSetP(0, false); wtApplyState(); });
-wtSet({ wtIn: true, wtTo: uid, wtOn: false });
-wtPresence(uid, state.presence.get(uid)); wtListen(uid); wtRefreshPeer();
+if (wt.on && wt.peer && wt.peer !== uid) return toast('Your walkie talkie is ON with ' + displayName(wt.peer) + '. Open that chat and pull the needle down first.', 'info');
+wt.open = uid; wtUI.classList.add('active'); wtUI.setAttribute('aria-hidden', 'false'); $('wtLeave').classList.remove('show');
+requestAnimationFrame(() => { wtMeasure(); wtSetP(wt.on ? 1 : 0, false); wtApplyState(); });
+wtSet({ wtIn: true, wtTo: uid });
+wtPresence(uid, state.presence.get(uid)); wtRefreshPeer(); wtDisp();
+if (wt.on && !(await wtMicOpen())) toast('Allow the microphone to talk', 'error');
 let seen = false; try { seen = !!localStorage.getItem('os_wt_intro1'); } catch {}
 $('wtIntro').classList.toggle('show', !seen);
 }
-function wtClose() {
+let wtLeaveT = 0;
+function wtLeave() {
 if (!wt.open) return; const uid = wt.open;
-wtTalk(false); wt.on = false; wtMicClose(); wtUnlisten(); wakeOff();
-wtSet({ wtIn: false, wtOn: false });
-if (wt.sent) { const cid = chatId(state.uid, uid); for (let i = 0; i < WT_RING; i++) deleteDoc(doc(D(), 'chats', cid, 'walkie', state.uid + '_' + i)).catch(() => {}); }
-wt.open = null; wtUI.classList.remove('active', 'on', 'tx', 'rx'); wtUI.setAttribute('aria-hidden', 'true'); $('wtIntro').classList.remove('show');
-wtPresence(uid, state.presence.get(uid));
+wtTalk(false); wtMicClose(); wt.open = null;
+wtUI.classList.remove('active', 'tx', 'rx'); wtUI.setAttribute('aria-hidden', 'true'); $('wtIntro').classList.remove('show');
+wtSet({ wtIn: false });
+wtPresence(uid, state.presence.get(uid)); state.sig = ''; renderAll();
+if (wt.on) { const p = $('wtLeave'); p.classList.add('show'); clearTimeout(wtLeaveT); wtLeaveT = setTimeout(() => p.classList.remove('show'), 7000); }
 }
-$('wtBack').onclick = wtClose;
+$('wtBack').onclick = wtLeave;
+$('wtLeaveOk').onclick = () => $('wtLeave').classList.remove('show');
 $('wtInfo').onclick = () => $('wtIntro').classList.add('show');
 $('wtGot').onclick = () => { $('wtIntro').classList.remove('show'); try { localStorage.setItem('os_wt_intro1', '1'); } catch {} };
 $('cpWalkie').onclick = () => { if (!state.active) return toast('Open a chat first', 'info'); wtOpen(state.active); };
-new MutationObserver(() => { if (!app.classList.contains('active')) wtClose(); }).observe(app, { attributes: true, attributeFilter: ['class'] });
-window.addEventListener('pagehide', () => { if (wt.open) wtSet({ wtIn: false, wtOn: false }); });
-setInterval(() => { $('cpWalkie')?.classList.toggle('ring', !!(state.active && wtCallActive(state.active))); }, 700);
+window.OSBack?.add(wtUI, wtLeave);
+/* only closing the tab / browser switches the engine off by itself */
+const wtOff = () => { if (wt.on || wt.open || state.uid) wtSet({ wtOn: false, wtIn: false, wtTx: null }); };
+window.addEventListener('pagehide', wtOff); window.addEventListener('beforeunload', wtOff);
+onAuthStateChanged(O().auth, (u) => { if (u) setDoc(doc(D(), 'chatPresence', u.uid), { wtOn: false, wtIn: false, wtTx: null }, { merge: true }).catch(() => {}); });
+setInterval(() => { const b = $('cpWalkie'); if (!b) return; b.classList.toggle('ring', !!(state.active && wtCallActive(state.active))); b.classList.toggle('live', !!(wt.on && wt.peer && wt.peer === state.active)); }, 700);
+/* typing stays instant: the home screen underneath stops animating while a chat is open */
+new MutationObserver(() => document.body.classList.toggle('chat-open', app.classList.contains('active'))).observe(app, { attributes: true, attributeFilter: ['class'] });
+document.body.classList.toggle('chat-open', app.classList.contains('active'));
