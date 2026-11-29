@@ -859,7 +859,7 @@ renderAll(); if (uid === state.active) queuePaint();
 function watchProfile(uid) {
 if (state.watch.has(uid)) return;
 state.watch.set('p:' + uid, onSnapshot(doc(D(), 'chatPresence', uid), (s) => {
-const pd = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; state.presence.set(uid, pd); trackTyping(uid, pd); try { wtPresence(uid, pd); } catch {} if (uid !== state.uid) renderAll();
+const pd = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; state.presence.set(uid, pd); trackTyping(uid, pd); try { window.__wt?.presence(uid, pd); } catch {} if (uid !== state.uid) renderAll();
 }, () => {}));
 state.watch.set(uid, onSnapshot(doc(D(), 'chatUsers', uid), (s) => {
 pubDoc.set(uid, s.exists() ? s.data() : null); mergeProfile(uid);
@@ -1019,7 +1019,7 @@ return `<button class="fr-row bt-${bannerOf(p)[3]}${state.active === uid ? ' sel
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
 <span class="pfp-wrap"><span class="pfp-ring">${av(p, nm)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
-<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i>${wtCallActive(uid) ? '<i class="wt-rowcall">📻 Call · Check the new call msg received</i>' : ''}</span>
+<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i>${window.__wt && window.__wt.callActive(uid) ? '<i class="wt-rowcall">📻 Call · Check the new call msg received</i>' : ''}</span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
 const rowIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '60px' }) : null;
@@ -1828,7 +1828,7 @@ const chs = document.querySelectorAll('#storiesFeed .story-accordion-card');
 set('bnStoryT', chs.length ? 'Chapter ' + chs.length : 'Our chapters');
 set('bnStoryS', chs[0]?.querySelector('.story-accordion-title')?.textContent || '');
 const un = state.friends.filter((f) => unreadFor(f.uid)).length, rq = state.incoming.length;
-const ct = $('bnChatT'), wcu = wtCallUid(), ctxt = wcu ? 'Call' : un ? 'New message' : rq ? rq + ' new request' + (rq > 1 ? 's' : '') : 'Welcome to chat';
+const ct = $('bnChatT'), wcu = (window.__wt && window.__wt.callUid()) || null, ctxt = wcu ? 'Call' : un ? 'New message' : rq ? rq + ' new request' + (rq > 1 ? 's' : '') : 'Welcome to chat';
 if (ct && ct.textContent !== ctxt) { ct.textContent = ctxt; ct.classList.remove('swap'); void ct.offsetWidth; ct.classList.add('swap'); }
 ct?.classList.toggle('bn-new', !!un || !!wcu); { let sb = $('bnChatS'); if (!sb && ct) { ct.insertAdjacentHTML('afterend', '<span id="bnChatS" class="wt-sub"></span>'); sb = $('bnChatS'); } if (sb) sb.textContent = wcu ? 'Check the new call msg received' : ''; } ct?.classList.toggle('bn-call-mute', callSt.on && callSt.muted); $('bnChat')?.classList.toggle('has-new', !!un && !callSt.on); $('bnChat')?.classList.toggle('on-call', callSt.on); $('bnChat')?.classList.toggle('on-call-mute', callSt.on && callSt.muted);
 const dot = !!(un || rq || wcu) && !callSt.on;
@@ -1852,11 +1852,6 @@ function rmUI() { const n = rmSel.size; $('frRmCount').textContent = n ? `${n} s
 function enterRm() {
 if (!state.friends.length) return toast('No friends to remove', 'info');
 rmMode = true; rmSel.clear(); frPage.classList.add('rm'); rmBar.classList.add('on');
-$('frMore').hidden = true; $('frCancel').hidden = false; $('frTitle').textContent = 'Select friends'; rmUI(); renderFriendsPage();
-}
-function exitRm() {
-if (!rmMode) return;
-rmMode = false; rmSel.clear(); frPage.classList.add('rm'); rmBar.classList.add('on');
 $('frMore').hidden = true; $('frCancel').hidden = false; $('frTitle').textContent = 'Select friends'; rmUI(); renderFriendsPage();
 }
 function exitRm() {
@@ -2359,13 +2354,15 @@ apply();
 })();
 
 /* =========================================================
-v10 — WALKIE TALKIE — paste at the VERY END of chat.js
+v11 — WALKIE TALKIE — paste at the VERY END of chat.js (load-safe: it can be pasted only once, and an error in it can never stop the rest of the app)
  • every message is stored first, then played one at a time (never overlapping)
  • "sent while online" / "sent while you were offline" on the black display
  • history (green = heard, red = not heard) that disappears when the message is deleted
  • voice quality adapts to your internet (low / medium / high)
  • end-to-end encrypted, engine stays ON until the needle is pulled down
 ========================================================= */
+try { (function () {
+if (window.__wt) return;
 const WT_KEEP = 15 * 60 * 1000, WT_CHS = 0.4;
 const WT_Q = [{ r: 8000, b: 1 }, { r: 16000, b: 1 }, { r: 16000, b: 2 }]; // 0 low · 1 medium · 2 high
 var wt = { open: null, peer: null, on: false, tx: false, p: 0, ctx: null, stream: null, src: null, node: null, mute: null, wl: false, cr: 48000, ratio: 3, rate: 16000, chN: 6400, q: 1, acc: 0, cnt: 0, pos: 0, out: [], mid: '', ci: 0, wr: [], samples: 0, tok: 0, txState: '', txOnline: true, txClr: 0, rxUntil: 0, lvl: 0, rf: null, verb: null, srcs: [], stopGen: 0, pumping: false, lat: 0, latN: 0, fail: 0 };
@@ -2810,3 +2807,5 @@ setInterval(() => { const b = $('cpWalkie'); if (!b) return; b.classList.toggle(
 /* typing stays instant: the home screen underneath stops animating while a chat is open */
 new MutationObserver(() => document.body.classList.toggle('chat-open', app.classList.contains('active'))).observe(app, { attributes: true, attributeFilter: ['class'] });
 document.body.classList.toggle('chat-open', app.classList.contains('active'));
+window.__wt = { open: wtOpen, presence: wtPresence, callUid: wtCallUid, callActive: wtCallActive, lever: wtLever, talk: wtTalk, st: wt };
+})(); } catch (e) { console.error('walkie talkie failed to start', e); }
