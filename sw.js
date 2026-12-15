@@ -1,4 +1,4 @@
-const CACHE = 'our-space-v32';
+const CACHE = 'our-space-v33';
 const SHELL = ['./', './index.html', './style.css', './app.js', './features.js', './features.css', './premium.js', './chat.css', './chat.js', './notify.js', './manifest.json',
 './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => {
@@ -50,4 +50,3 @@ return cached || net;
 })
 );
 });
-
