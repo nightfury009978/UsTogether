@@ -210,7 +210,7 @@ animation: ringSpin 3.4s linear infinite;
 /* ---------- Friend rows with shining banner ---------- */
 .fr-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 80px; margin-bottom: 10px;
 padding: 0 14px; border: 1px solid var(--card-border); border-radius: 20px; overflow: hidden; text-align: left;
-background: var(--surface-soft); color: #fff; box-shadow: 0 6px 16pxrgba(110,70,40,.16);
+background: var(--surface-soft); color: #fff; box-shadow: 0 6px 16px rgba(110,70,40,.16);
 transition: transform .15s ease;
 }
 .fr-row:active { transform: scale(.985); }
