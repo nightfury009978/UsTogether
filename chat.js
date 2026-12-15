@@ -471,7 +471,7 @@ const chatId = (a, b) => [a, b].sort().join('_');
 (() => { if (document.getElementById('v14css')) return; const s = document.createElement('style'); s.id = 'v14css'; s.textContent = `
 /* smoother banners: each one gets its own compositing layer so the animations never flicker or tear */
 .bn2 { contain: paint; transform: translateZ(0); backface-visibility: hidden; }
-.bn2 img { will-change: transform; backface-visibility: hidden; }
+.bn2 img { backface-visibility: hidden; }
 .fr-row { contain: paint; }
 /* extra banner effect families (colours come from each picture) */
 .bt-ember { --b2c: rgba(255,150,70,.9); --b2g: rgba(255,110,40,.45); --b2s: rgba(255,200,140,.45); }
@@ -524,6 +524,13 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 .pv-plate { flex: 0 1 auto; min-width: 0; margin: 16px 16px 0 14px; padding: 6px 22px; border-radius: 999px; font: 700 .95rem/1.2 var(--serif, Georgia, serif); letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--pc2, 255,240,215)); background: linear-gradient(180deg, rgba(var(--pc, 227,192,141), .3), rgba(0,0,0,.6)); border: 1.5px solid rgba(var(--pc, 227,192,141), .95); box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 0 4px rgba(var(--pc, 227,192,141), .45), 0 0 16px rgba(var(--pc, 227,192,141), .5); text-shadow: 0 0 8px rgba(var(--pc, 227,192,141), .85); }
 .dpfp { border: 0 !important; background: #000 !important; }
 .pv-combo { margin: 8px 2px 0; font-size: .76rem; font-weight: 700; color: var(--accent-dark); }
+/* pickers stay light: no extra GPU layers or particle effects on tiles that are not selected (this is what made the list paint half-empty) */
+.pk-box .bn2, .pk-box .bn2 img { transform: none; contain: none; will-change: auto; }
+.pk-box button:not(.sel) .bn2 b2-fx, .pk-box button:not(.sel) .bn2 b2-sh, .pk-box button:not(.sel) .bn2 b2-gl, .pk-box button:not(.sel) .pxw { display: none; }
+.pk-box .pfp-ring::before { display: none; } .pk-box .pfp-ring { background: #1b1512; }
+.pk-sec > summary { list-style: none; cursor: pointer; } .pk-sec > summary::-webkit-details-marker { display: none; }
+.pk-sec > summary::after { content: '▾'; margin-left: auto; padding-left: 8px; transition: transform .2s; } .pk-sec[open] > summary::after { transform: rotate(180deg); }
+.pk-sec > summary small { margin-left: 6px; }
 /* only the picked tile moves inside the pickers, so 50+ tiles never make the phone lag */
 .pk-box button:not(.sel) .bn2 *, .pk-box button:not(.sel) .bn2 img, .pk-box button:not(.sel) .pxw, .pk-box button:not(.sel) .pxw i { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .pxw, .pxw i { animation: none !important; } }
@@ -600,9 +607,9 @@ function pxHTML(d) {
 const t = tintCache.get(d.src), fx = d.force || (t && t.t) || d.fx, c = t ? t.c : FX_COL[fx], l = t ? t.l : lite(c);
 return `<i class="pxw" data-fx="${fx}" style="--pc:${c};--pc2:${l}"><i class="pxg"></i><i class="pxe"></i><i class="pxs"></i></i>`;
 }
-const av = (p, name, fx) => {
+const av = (p, name, fx, lazy) => {
 const d = CAT.pfpBy.get(p?.pfpId);
-if (d) return `<img class="pfp dpfp" src="${d.src}" alt="" draggable="false" decoding="async">${fx ? pxHTML(d) : ''}`;
+if (d) return `<img class="pfp dpfp" src="${d.src}" alt="" draggable="false" decoding="async"${lazy ? ' loading="lazy"' : ''}>${fx ? pxHTML(d) : ''}`;
 const s = safeImg(p?.pfp); return s ? `<img class="pfp" src="${s}" alt="">` : `<span class="pfp">${esc((name || '?').trim()[0]?.toUpperCase() || '?')}</span>`;
 };
 function setTint(el, o) { if (!el || !o) return; const [r, g, v] = o.c, [R, G, B] = o.l; el.style.setProperty('--b2c', `rgba(${r},${g},${v},.9)`); el.style.setProperty('--b2g', `rgba(${r},${g},${v},.42)`); el.style.setProperty('--b2s', `rgba(${R},${G},${B},.42)`); el.style.setProperty('--pc', `${r},${g},${v}`); el.style.setProperty('--pc2', `${R},${G},${B}`); }
@@ -1701,19 +1708,18 @@ openSheet('My profile', `<div class="pv-head"><div class="pv-banner" id="mpBanne
 <button id="mpPfpBtn" class="sh-btn">📷 Upload my own photo</button>
 <button id="mpPfpOwn" class="sh-btn hidden">🙂 Use my own photo instead</button>
 <input id="mpPfpF" type="file" accept="image/*" hidden>
-<div class="sh-h">✨ Combos <small>profile picture + banner together</small></div>
-<div class="pk-box"><div class="cb-grid" id="mpCombos"></div></div>
-<div class="sh-h">🖼️ Profile pictures <small>picture only</small></div>
-<div class="pk-box"><div class="pf-grid" id="mpPfps"></div></div>
-<div class="sh-h">🌄 Banners <small>banner only</small></div>
-<div class="pk-box"><div class="bn-grid" id="mpGrid"></div></div>
+<details class="pk-sec" data-sec="cb"><summary class="sh-h">✨ Combos <small>picture + banner together · tap to open</small></summary><div class="pk-box"><div class="cb-grid" id="mpCombos"></div></div></details>
+<details class="pk-sec" data-sec="pf"><summary class="sh-h">🖼️ Profile pictures <small>picture only · tap to open</small></summary><div class="pk-box"><div class="pf-grid" id="mpPfps"></div></div></details>
+<details class="pk-sec" data-sec="bn"><summary class="sh-h">🌄 Banners <small>banner only · tap to open</small></summary><div class="pk-box"><div class="bn-grid" id="mpGrid"></div></div></details>
 <label class="sh-lab">Bio</label><textarea id="mpBio" maxlength="120" placeholder="Say something about you">${esc(state.profile.bio || '')}</textarea>
 <label class="sh-lab">Username</label><div class="sh-note" style="margin:0">@${esc(state.profile.username)} · <a id="mpForgot" style="color:var(--accent-dark);font-weight:700">Forgot it / create a new one</a></div>
 <button id="mpSave" class="sh-btn primary">Save profile</button>`);
-/* the three lists are built once (so their scroll position and images never reset); picking only moves the highlight */
-$('mpCombos').innerHTML = CAT.combos.map((c) => `<button class="cb-pick" data-cb="${c.id}"><span class="cb-ban">${bannerEl({ bannerId: c.bn }, 'pv-bn', 1)}</span><span class="pfp-ring sm cb-pf">${av({ pfpId: c.pf }, '', 1)}</span><i class="nm">${esc(c.name)}</i></button>`).join('') || '<div class="sh-note">No combos yet.</div>';
-$('mpPfps').innerHTML = CAT.pfps.map((x) => `<button class="pf-pick" data-pf="${x.id}"><span class="pfp-ring md">${av({ pfpId: x.id }, '', 1)}</span><i>${esc(x.name)}</i></button>`).join('') || '<div class="sh-note">No pictures yet.</div>';
-$('mpGrid').innerHTML = BANNERS.map(([id, n]) => `<button class="bn-pick" data-bn="${id}">${bannerEl({ bannerId: id }, 'pv-bn', 1)}<i>${esc(n)}</i></button>`).join('');
+/* each list is only built (and its images only loaded) when you open its heading, so the phone never has to decode 60+ big images at once */
+const build = {
+cb: () => { $('mpCombos').innerHTML = CAT.combos.map((c) => `<button class="cb-pick" data-cb="${c.id}"><span class="cb-ban">${bannerEl({ bannerId: c.bn }, 'pv-bn', 1)}</span><span class="pfp-ring sm cb-pf">${av({ pfpId: c.pf }, '', 1, 1)}</span><i class="nm">${esc(c.name)}</i></button>`).join('') || '<div class="sh-note">No combos yet.</div>'; },
+pf: () => { $('mpPfps').innerHTML = CAT.pfps.map((x) => `<button class="pf-pick" data-pf="${x.id}"><span class="pfp-ring md">${av({ pfpId: x.id }, '', 1, 1)}</span><i>${esc(x.name)}</i></button>`).join('') || '<div class="sh-note">No pictures yet.</div>'; },
+bn: () => { $('mpGrid').innerHTML = BANNERS.map(([id, n]) => `<button class="bn-pick" data-bn="${id}">${bannerEl({ bannerId: id }, 'pv-bn', 1)}<i>${esc(n)}</i></button>`).join(''); }
+};
 const draw = () => {
 const q = state.profile, b = bannerOf(q), tv = tvs(b);
 const pb = $('mpBanner'); pb.className = 'pv-banner bt-' + b[3] + (tv ? ' tx' : '') + (layOf(q) ? ' lay' : '');
@@ -1727,6 +1733,7 @@ $('mpPfps').querySelectorAll('[data-pf]').forEach((e) => e.classList.toggle('sel
 $('mpGrid').querySelectorAll('[data-bn]').forEach((e) => e.classList.toggle('sel', e.dataset.bn === b[0]));
 };
 draw();
+sheetBody.querySelectorAll('.pk-sec').forEach((d) => d.addEventListener('toggle', () => { if (d.open && !d.__b) { d.__b = 1; build[d.dataset.sec](); draw(); } }));
 const apply = (patch) => { state.profile = { ...state.profile, ...patch }; state.profiles.set(me, state.profile); draw(); renderAll(); };
 const notReady = () => { if (privReady) return false; toast('Loading your profile… try again in a moment', 'info'); return true; };
 $('mpCombos').onclick = (e) => { const b = e.target.closest('[data-cb]'); if (!b || notReady()) return; const c = CAT.cmBy.get(b.dataset.cb); if (!c) return;
