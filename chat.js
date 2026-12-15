@@ -533,6 +533,38 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 .pk-sec > summary small { margin-left: 6px; }
 /* only the picked tile moves inside the pickers, so 50+ tiles never make the phone lag */
 .pk-box button:not(.sel) .bn2 *, .pk-box button:not(.sel) .bn2 img, .pk-box button:not(.sel) .pxw, .pk-box button:not(.sel) .pxw i { animation-play-state: paused; }
+.ep-list { display: grid; gap: 10px; margin: 16px 0 6px; }
+.ep-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border-radius: 16px; text-align: left; color: var(--text-primary); background: linear-gradient(120deg, rgba(227,192,141,.18), rgba(227,192,141,.05)); border: 1px solid rgba(227,192,141,.42); }
+.ep-opt:active { transform: scale(.985); }
+.ep-ic { font-size: 1.4rem; } .ep-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .ep-tx b { font-size: .98rem; } .ep-tx i { font-style: normal; font-size: .74rem; opacity: .65; }
+.ep-crown { font-size: 1.15rem; filter: drop-shadow(0 0 6px rgba(240,200,110,.85)); }
+.pk-page { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg-page); transform: translate3d(100%, 0, 0); visibility: hidden; transition: transform .28s cubic-bezier(.2,.9,.25,1), visibility 0s linear .28s; }
+.pk-page.on { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.9,.25,1), visibility 0s; }
+.pk-head { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 10px; border-bottom: 1px solid var(--card-border); }
+.pk-head b { font-size: 1.1rem; color: var(--text-primary); }
+.pk-back { width: 40px; height: 40px; border-radius: 12px; font-size: 1.25rem; color: var(--text-primary); background: var(--surface-soft); }
+.pk-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pk-foot { padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); border-top: 1px solid var(--card-border); background: var(--surface); }
+.pk-foot .sh-btn:disabled { opacity: .45; }
+.pk-list.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 6px; } .pk-list.g1 { display: grid; gap: 18px; }
+.pk-pf { position: relative; display: grid; justify-items: center; gap: 6px; padding: 8px 2px; border-radius: 18px; border: 2px solid transparent; content-visibility: auto; contain-intrinsic-size: auto 124px; }
+.pk-pf .pfp-ring { width: 84px; height: 84px; padding: 4px; }
+.pk-bn { position: relative; display: block; width: 100%; aspect-ratio: 2.6 / 1; border-radius: 18px; overflow: hidden; border: 2px solid transparent; padding: 0; content-visibility: auto; contain-intrinsic-size: auto 140px; }
+.pk-bn .bn2 { position: absolute; inset: 0; display: block; } .pk-bn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pk-cb { position: relative; display: block; width: 100%; padding: 8px 8px 10px; border-radius: 22px; border: 2px solid transparent; text-align: left; background: rgba(255,255,255,.03); content-visibility: auto; contain-intrinsic-size: auto 230px; }
+.pk-nm { display: block; font-style: normal; font-size: .72rem; font-weight: 700; color: var(--text-primary); opacity: .75; text-align: center; margin-top: 4px; }
+.pk-list .sel { border-color: #f0d6a6; box-shadow: 0 0 0 2px rgba(240,214,166,.5), 0 8px 20px rgba(0,0,0,.35); }
+.pk-list .sel::after { content: '✓'; position: absolute; top: 8px; right: 12px; z-index: 9; font-weight: 800; color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
+.pk-list button:not(.sel) .bn2 b2-fx, .pk-list button:not(.sel) .bn2 b2-sh, .pk-list button:not(.sel) .bn2 b2-gl, .pk-list button:not(.sel) .fr-sheen { display: none; }
+.pk-list button:not(.sel) .pxw, .pk-list button:not(.sel) .pxw i { animation-play-state: paused; }
+.pk-list .pfp-ring::before { display: none; } .pk-list .pfp-ring { background: #1b1512; }
+.pk-list .pv-banner { height: auto; } .pk-cb .pv-pfpwrap { margin-top: -44px; width: 88px; height: 88px; } .pk-cb .pfp-ring.lg { width: 88px; height: 88px; }
+.pk-cb .pv-plate { margin-top: 12px; font-size: .82rem; padding: 5px 16px; }
+/* friend list rows follow the layout too */
+.fr-row.lay { height: 108px; align-items: flex-end; padding-bottom: 10px; }
+.fr-row.lay .pfp-ring { width: 64px; height: 64px; }
+.fr-row.lay .fr-scrim { background: linear-gradient(0deg, rgba(0,0,0,.6), rgba(0,0,0,0) 62%); }
+.fr-row.lp .fr-text b { display: inline-block; width: fit-content; max-width: 100%; padding: 3px 14px; border-radius: 999px; border: 1.5px solid rgba(var(--pc, 227,192,141), .95); background: rgba(0,0,0,.55); box-shadow: 0 0 12px rgba(var(--pc, 227,192,141), .45); text-shadow: 0 0 8px rgba(var(--pc, 227,192,141), .8); }
 @media (prefers-reduced-motion: reduce) { .pxw, .pxw i { animation: none !important; } }
 `; document.head.appendChild(s); })();
 /* ---------- banners & profile pictures: the 3 original banners + everything listed in Designs.json ---------- */
@@ -1170,7 +1202,8 @@ $('csBurgerDot')?.classList.toggle('hidden', !state.incoming.length);
 const p = state.profiles.get(uid) || {}, nm = displayName(uid), b = safeImg(p.banner), un = p.username ? '@' + p.username : '';
 const pr = presence(uid);
 const bo = bannerOf(p), tv = tvs(bo);
-return `<button class="fr-row bt-${bo[3]}${tv ? ' tx' : ''}${state.active === uid ? ' sel' : ''}${pick ? ' pickable' : ''}${pick === 2 ? ' picked' : ''}" data-open="${uid}"${tv ? ` style="${tv}"` : ''}>
+const L = layOf(p);
+return `<button class="fr-row bt-${bo[3]}${L ? ' lay' : ''}${L && L.plate ? ' lp' : ''}${tv ? ' tx' : ''}${state.active === uid ? ' sel' : ''}${pick ? ' pickable' : ''}${pick === 2 ? ' picked' : ''}" data-open="${uid}"${tv ? ` style="${tv}"` : ''}>
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
 <span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
@@ -1699,63 +1732,70 @@ const f = state.friends.find((x) => x.uid === uid);
 if (f && confirm(`Remove ${nm}?`)) { try { await deleteDoc(doc(D(), 'chatRequests', f.req.id)); closeSheet(); toast('Removed', 'success'); } catch { toast('Couldn’t remove', 'error'); } }
 };
 }
+/* head of a profile (banner + round picture + name plate), exactly like the layouts */
+const profHead = (p, nm) => { const bo = bannerOf(p), tv = tvs(bo), L = layOf(p);
+return `<div class="pv-head"><div class="pv-banner bt-${bo[3]}${tv ? ' tx' : ''}${L ? ' lay' : ''}"${tv ? ` style="${tv}"` : ''}>${bannerEl(p, 'pv-bn')}<span class="fr-sheen"></span></div><div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg">${av(p, nm, 1)}</span></div>${plateEl(p, nm, tv)}</div></div>`; };
+/* full-screen picker page: pick only one kind of thing, then press Save (nothing changes before that) */
+function openPicker(kind, onDone) {
+const q = state.profile, me = state.uid; if (!q) return;
+let pg = $('pkPage'); if (!pg) { pg = document.createElement('div'); pg.id = 'pkPage'; pg.className = 'pk-page'; app.appendChild(pg); }
+const T = { pf: ['👑 Select profile picture', 'g3'], bn: ['👑 Select banner', 'g1'], cb: ['👑 Select combo', 'g1'] }[kind];
+const pend = { pf: q.pfpId || '', bn: bannerOf(q)[0], cb: q.comboId || '' };
+const orig = { ...pend }; let tok = 0;
+const nm = q.username || '';
+pg.innerHTML = `<div class="pk-head"><button class="pk-back" id="pkBack">←</button><b>${T[0]}</b></div><div class="pk-body"><div class="pk-list ${T[1]}" id="pkList"></div></div><div class="pk-foot"><button class="sh-btn primary" id="pkSave" disabled>Save</button></div>`;
+const list = $('pkList');
+const tile = {
+pf: (x) => `<button class="pk-pf" data-id="${x.id}"><span class="pfp-ring">${av({ pfpId: x.id }, '', 1, 1)}</span><i class="pk-nm">${esc(x.name)}</i></button>`,
+bn: (b) => `<button class="pk-bn" data-id="${b[0]}">${bannerEl({ bannerId: b[0] }, 'pv-bn', 1)}</button>`,
+cb: (c) => `<button class="pk-cb" data-id="${c.id}">${profHead({ bannerId: c.bn, pfpId: c.pf }, nm)}<i class="pk-nm">${esc(c.name)}</i></button>`
+}[kind];
+const src = kind === 'pf' ? CAT.pfps : kind === 'bn' ? BANNERS : CAT.combos;
+const mark = () => list.querySelectorAll('[data-id]').forEach((e) => e.classList.toggle('sel', e.dataset.id === pend[kind]));
+const dirty = () => { $('pkSave').disabled = pend[kind] === orig[kind] || !pend[kind]; };
+/* tiles are added a few at a time, so opening is instant and scrolling stays smooth */
+let i = 0; const step = (t) => { if (t !== tok) return; list.insertAdjacentHTML('beforeend', src.slice(i, i + 4).map(tile).join('')); i += 4; mark(); if (i < src.length) setTimeout(() => step(t), 70); };
+if (!src.length) list.innerHTML = '<div class="sh-note">Nothing here yet.</div>'; else step(tok);
+list.onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; pend[kind] = b.dataset.id; mark(); dirty(); };
+const close = () => { tok++; pg.classList.remove('on'); setTimeout(() => { if (!pg.classList.contains('on')) pg.innerHTML = ''; }, 320); };
+$('pkBack').onclick = close;
+$('pkSave').onclick = () => {
+if (!privReady) return toast('Loading your profile… try again in a moment', 'info');
+const v = pend[kind], c = kind === 'cb' ? CAT.cmBy.get(v) : null;
+const patch = kind === 'pf' ? { pfpId: v, comboId: '' } : kind === 'bn' ? { bannerId: v, comboId: '' } : c ? { pfpId: c.pf, bannerId: c.bn, comboId: c.id } : null; if (!patch) return;
+state.profile = { ...state.profile, ...patch }; state.profiles.set(me, state.profile); renderAll(); syncProfileCopies(true);
+toast(kind === 'pf' ? 'Profile picture saved ✨' : kind === 'bn' ? 'Banner saved ✨' : 'Combo saved ✨', 'success'); close(); if (onDone) onDone();
+};
+requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('on')));
+}
 function openMeSheet() {
 if (!state.profile) return;
-const me = state.uid;
-openSheet('My profile', `<div class="pv-head"><div class="pv-banner" id="mpBanner"></div>
-<div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg" id="mpPfp"></span></div><span class="pv-plate hidden" id="mpPlate"></span></div></div>
-<div class="pv-combo hidden" id="mpCombo"></div>
-<button id="mpPfpBtn" class="sh-btn">📷 Upload my own photo</button>
-<button id="mpPfpOwn" class="sh-btn hidden">🙂 Use my own photo instead</button>
+const q0 = state.profile;
+openSheet('Edit profile', `<div id="mpHead"></div>
+<div class="ep-list">
+<button class="ep-opt" data-pk="pf"><span class="ep-ic">🖼️</span><span class="ep-tx"><b>Select profile picture</b><i>Round premium frames</i></span><span class="ep-crown">👑</span></button>
+<button class="ep-opt" data-pk="bn"><span class="ep-ic">🌄</span><span class="ep-tx"><b>Select banner</b><i>Framed premium banners</i></span><span class="ep-crown">👑</span></button>
+<button class="ep-opt" data-pk="cb"><span class="ep-ic">✨</span><span class="ep-tx"><b>Select combo</b><i>Picture + banner made for each other</i></span><span class="ep-crown">👑</span></button>
+</div>
+<button id="mpPfpBtn" class="sh-btn${q0.pfpId ? ' hidden' : ''}">📷 Upload my own photo</button>
 <input id="mpPfpF" type="file" accept="image/*" hidden>
-<details class="pk-sec" data-sec="cb"><summary class="sh-h">✨ Combos <small>picture + banner together · tap to open</small></summary><div class="pk-box"><div class="cb-grid" id="mpCombos"></div></div></details>
-<details class="pk-sec" data-sec="pf"><summary class="sh-h">🖼️ Profile pictures <small>picture only · tap to open</small></summary><div class="pk-box"><div class="pf-grid" id="mpPfps"></div></div></details>
-<details class="pk-sec" data-sec="bn"><summary class="sh-h">🌄 Banners <small>banner only · tap to open</small></summary><div class="pk-box"><div class="bn-grid" id="mpGrid"></div></div></details>
-<label class="sh-lab">Bio</label><textarea id="mpBio" maxlength="120" placeholder="Say something about you">${esc(state.profile.bio || '')}</textarea>
-<label class="sh-lab">Username</label><div class="sh-note" style="margin:0">@${esc(state.profile.username)} · <a id="mpForgot" style="color:var(--accent-dark);font-weight:700">Forgot it / create a new one</a></div>
-<button id="mpSave" class="sh-btn primary">Save profile</button>`);
-/* each list is only built (and its images only loaded) when you open its heading, so the phone never has to decode 60+ big images at once */
-const build = {
-cb: () => { $('mpCombos').innerHTML = CAT.combos.map((c) => `<button class="cb-pick" data-cb="${c.id}"><span class="cb-ban">${bannerEl({ bannerId: c.bn }, 'pv-bn', 1)}</span><span class="pfp-ring sm cb-pf">${av({ pfpId: c.pf }, '', 1, 1)}</span><i class="nm">${esc(c.name)}</i></button>`).join('') || '<div class="sh-note">No combos yet.</div>'; },
-pf: () => { $('mpPfps').innerHTML = CAT.pfps.map((x) => `<button class="pf-pick" data-pf="${x.id}"><span class="pfp-ring md">${av({ pfpId: x.id }, '', 1, 1)}</span><i>${esc(x.name)}</i></button>`).join('') || '<div class="sh-note">No pictures yet.</div>'; },
-bn: () => { $('mpGrid').innerHTML = BANNERS.map(([id, n]) => `<button class="bn-pick" data-bn="${id}">${bannerEl({ bannerId: id }, 'pv-bn', 1)}<i>${esc(n)}</i></button>`).join(''); }
-};
-const draw = () => {
-const q = state.profile, b = bannerOf(q), tv = tvs(b);
-const pb = $('mpBanner'); pb.className = 'pv-banner bt-' + b[3] + (tv ? ' tx' : '') + (layOf(q) ? ' lay' : '');
-const pl = $('mpPlate'), L = layOf(q); pl.classList.toggle('hidden', !(L && L.plate)); pl.textContent = q.username || ''; if (tv) pl.setAttribute('style', tv); else pl.removeAttribute('style'); if (tv) pb.setAttribute('style', tv); else pb.removeAttribute('style');
-pb.innerHTML = bannerEl(q, 'pv-bn') + '<span class="fr-sheen"></span>';
-$('mpPfp').innerHTML = av(q, q.username, 1);
-const cm = CAT.cmBy.get(q.comboId); $('mpCombo').classList.toggle('hidden', !cm); $('mpCombo').textContent = cm ? '✨ Combo: ' + cm.name : '';
-$('mpPfpOwn').classList.toggle('hidden', !(q.pfpId && safeImg(q.pfp)));
-$('mpCombos').querySelectorAll('[data-cb]').forEach((e) => e.classList.toggle('sel', e.dataset.cb === q.comboId));
-$('mpPfps').querySelectorAll('[data-pf]').forEach((e) => e.classList.toggle('sel', e.dataset.pf === q.pfpId));
-$('mpGrid').querySelectorAll('[data-bn]').forEach((e) => e.classList.toggle('sel', e.dataset.bn === b[0]));
-};
+<label class="sh-lab">Bio</label><textarea id="mpBio" maxlength="120" placeholder="Say something about you">${esc(q0.bio || '')}</textarea>
+<label class="sh-lab">Username</label><div class="sh-note" style="margin:0">@${esc(q0.username)} · <a id="mpForgot" style="color:var(--accent-dark);font-weight:700">Forgot it / create a new one</a></div>
+<button id="mpSave" class="sh-btn primary">Save bio</button>`);
+const draw = () => { const q = state.profile; $('mpHead').innerHTML = profHead(q, q.username); $('mpPfpBtn').classList.toggle('hidden', !!q.pfpId); };
 draw();
-sheetBody.querySelectorAll('.pk-sec').forEach((d) => d.addEventListener('toggle', () => { if (d.open && !d.__b) { d.__b = 1; build[d.dataset.sec](); draw(); } }));
-const apply = (patch) => { state.profile = { ...state.profile, ...patch }; state.profiles.set(me, state.profile); draw(); renderAll(); };
 const notReady = () => { if (privReady) return false; toast('Loading your profile… try again in a moment', 'info'); return true; };
-$('mpCombos').onclick = (e) => { const b = e.target.closest('[data-cb]'); if (!b || notReady()) return; const c = CAT.cmBy.get(b.dataset.cb); if (!c) return;
-apply({ pfpId: c.pf, bannerId: c.bn, comboId: c.id }); syncProfileCopies(true); toast('Combo applied ✨', 'success');
-};
-$('mpPfps').onclick = (e) => { const b = e.target.closest('[data-pf]'); if (!b || notReady()) return;
-apply({ pfpId: b.dataset.pf, comboId: '' }); syncProfileCopies(true); toast('Profile picture applied ✨', 'success');
-};
-$('mpGrid').onclick = (e) => { const b = e.target.closest('[data-bn]'); if (!b || notReady()) return;
-apply({ bannerId: b.dataset.bn, comboId: '' }); syncProfileCopies(true); toast('Banner applied ✨', 'success');
-};
+sheetBody.querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => openPicker(b.dataset.pk, draw); });
 $('mpPfpBtn').onclick = () => $('mpPfpF').click();
-$('mpPfpOwn').onclick = () => { if (notReady()) return; apply({ pfpId: '', comboId: '' }); syncProfileCopies(true); toast('Using your own photo', 'success'); };
 $('mpPfpF').onchange = async (e) => {
 const f = e.target.files[0]; e.target.value = ''; if (!f || notReady()) return;
 let data; try { data = await cropImg(f, 256, 256, .82); } catch { return toast('Couldn’t read that image', 'error'); }
-apply({ pfp: data, pfpId: '', comboId: '' }); syncProfileCopies(true); toast('Profile photo updated ✨', 'success');
+state.profile = { ...state.profile, pfp: data, pfpId: '', comboId: '' }; state.profiles.set(state.uid, state.profile); draw(); renderAll(); syncProfileCopies(true); toast('Profile photo updated ✨', 'success');
 };
 $('mpForgot').onclick = openUsernameSheet;
 $('mpSave').onclick = () => {
 if (notReady()) return;
-apply({ bio: $('mpBio').value.trim().slice(0, 120) }); syncProfileCopies(true); toast('Profile saved ✨', 'success'); closeSheet();
+state.profile = { ...state.profile, bio: $('mpBio').value.trim().slice(0, 120) }; state.profiles.set(state.uid, state.profile); renderAll(); syncProfileCopies(true); toast('Profile saved ✨', 'success'); closeSheet();
 };
 }
 function openUsernameSheet() {
