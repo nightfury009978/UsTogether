@@ -467,14 +467,161 @@ const INLINE = 700000;// max base64 chars kept inside one Firestore doc
 const CHUNK = 600000;// raw bytes per encrypted piece (about 800 KB once encoded, safely under Firestore's 1 MB document limit)
 const safeImg = (s) => (typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) ? s : '';
 const chatId = (a, b) => [a, b].sort().join('_');
-/* ---------- banners: your three photos (they sit in the repository root) ---------- */
-const BANNERS = [
+/* v14: new banners + pfp effects, structured profile picker, smoother repaint (injected here too so an old cached chat.css can't break it) */
+(() => { if (document.getElementById('v14css')) return; const s = document.createElement('style'); s.id = 'v14css'; s.textContent = `
+/* smoother banners: each one gets its own compositing layer so the animations never flicker or tear */
+.bn2 { contain: paint; transform: translateZ(0); backface-visibility: hidden; }
+.bn2 img { will-change: transform; backface-visibility: hidden; }
+.fr-row { contain: paint; }
+/* extra banner effect families (colours come from each picture) */
+.bt-ember { --b2c: rgba(255,150,70,.9); --b2g: rgba(255,110,40,.45); --b2s: rgba(255,200,140,.45); }
+.bt-ember b2-fx { background-image: radial-gradient(2px 2px at 12% 90%, #ffd9a0, transparent), radial-gradient(1.6px 1.6px at 30% 70%, #ffb866, transparent), radial-gradient(2.2px 2.2px at 52% 85%, #ffe3b8, transparent), radial-gradient(1.5px 1.5px at 71% 60%, #ff9a52, transparent), radial-gradient(1.8px 1.8px at 90% 80%, #ffd9a0, transparent); background-size: 160px 100px; animation: b2Up 4.5s linear infinite, b2Tw 1.4s ease-in-out infinite; }
+.bt-ember b2-gl { background: radial-gradient(95% 125% at 50% 125%, var(--b2g), transparent 62%); animation-duration: 2.2s; }
+.bt-gold { --b2c: rgba(240,200,110,.9); --b2g: rgba(240,190,90,.42); --b2s: rgba(255,236,190,.5); }
+.bt-gold b2-fx { background-image: radial-gradient(2.4px 2.4px at 10% 30%, #fff1c4, transparent), radial-gradient(1.6px 1.6px at 28% 76%, #ffe08a, transparent), radial-gradient(2.6px 2.6px at 50% 24%, #fff6d8, transparent), radial-gradient(1.6px 1.6px at 68% 70%, #ffd870, transparent), radial-gradient(2.2px 2.2px at 90% 36%, #fff1c4, transparent); background-size: 150px 96px; animation: b2Tw 1.9s ease-in-out infinite; }
+.bt-gold b2-sh { animation-duration: 4.6s; }
+.bt-aurora { --b2c: rgba(90,230,170,.9); --b2g: rgba(60,220,160,.4); --b2s: rgba(170,255,225,.4); }
+.bt-aurora b2-fx { background: linear-gradient(110deg, transparent 8%, var(--b2g) 32%, transparent 52%, var(--b2g) 78%, transparent 96%); background-size: 230% 100%; opacity: .75; animation: b2Wave 7s ease-in-out infinite alternate; }
+@keyframes b2Wave { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+.bt-bloom { --b2c: rgba(255,130,190,.9); --b2g: rgba(255,110,180,.4); --b2s: rgba(255,200,230,.45); }
+.bt-bloom b2-fx { background-image: radial-gradient(3px 3px at 14% 24%, #ffd0e6, transparent), radial-gradient(2px 2px at 34% 68%, #fff, transparent), radial-gradient(3.2px 3.2px at 56% 36%, #ffc2de, transparent), radial-gradient(2px 2px at 74% 82%, #fff, transparent), radial-gradient(2.6px 2.6px at 90% 30%, #ffd0e6, transparent); background-size: 150px 110px; animation: b2Drf 13s linear infinite, b2Tw 3s ease-in-out infinite; }
+@keyframes b2Drf { to { background-position: -150px -110px; } }
+.fr-row.tx { box-shadow: 0 0 0 1px var(--b2c), 0 8px 26px var(--b2g); }
+.pv-banner.tx { box-shadow: 0 0 24px var(--b2g); }
+/* premium profile-picture effect: spinning ring in the picture's colour + inner glow + orbiting sparkle */
+.pfp-sm { position: relative; }
+.pxw { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 3; display: block; }
+.pfp-ring > .pxw { inset: -3px; }
+.pxw > i { position: absolute; display: block; border-radius: 50%; }
+.pxe { inset: 0; background: conic-gradient(rgba(var(--pc),1), rgba(var(--pc2),1), rgba(var(--pc),.3), rgba(var(--pc2),1), rgba(var(--pc),1)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); animation: ringSpin 3.2s linear infinite; }
+.pxg { inset: 0; box-shadow: inset 0 0 14px 2px rgba(var(--pc),.7); animation: pxBreath 2.6s ease-in-out infinite; }
+.pxs { inset: 0; background: radial-gradient(circle at 50% 2px, #fff 0 1.6px, rgba(var(--pc2),.95) 2.6px, transparent 4.2px); animation: ringSpin 2.6s linear infinite reverse; }
+@keyframes pxBreath { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes pxBeat { 0%, 60%, 100% { transform: scale(1); } 20% { transform: scale(1.06); } 40% { transform: scale(1.02); } }
+.pxw[data-fx=ember] .pxg { animation-duration: 1.3s; } .pxw[data-fx=ember] .pxe { animation-duration: 2.4s; }
+.pxw[data-fx=gold] .pxs { animation-duration: 1.8s; } .pxw[data-fx=aurora] .pxe { animation-duration: 6s; }
+.pxw[data-fx=bloom] { animation: pxBeat 2.4s ease-in-out infinite; }
+.pxw[data-fx=cyan] .pxe { animation: ringSpin 2.2s linear infinite, b2Neon 2.8s linear infinite; } .pxw[data-fx=indigo] .pxs { animation-duration: 3.6s; }
+.pfp-ring.md { width: 64px; height: 64px; padding: 3px; }
+html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
+/* profile pickers: three separate headed sections */
+.sh-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 20px 2px 8px; font-weight: 800; font-size: 1rem; color: var(--text-primary); }
+.sh-h small { font-weight: 600; font-size: .72rem; opacity: .6; }
+.pk-box { max-height: 272px; overflow-y: auto; padding: 10px; border: 1px solid var(--card-border); border-radius: 18px; background: var(--surface-soft); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.cb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cb-pick { position: relative; height: 112px; padding: 0; border-radius: 16px; overflow: hidden; border: 2px solid transparent; background: #14101a; }
+.cb-ban { position: absolute; left: 0; right: 0; top: 0; height: 70px; display: block; overflow: hidden; border-radius: 14px 14px 0 0; }
+.cb-pf { position: absolute; left: 10px; top: 34px; z-index: 5; }
+.cb-pick i.nm { position: absolute; left: 66px; right: 6px; bottom: 7px; font-style: normal; font-size: .74rem; font-weight: 700; color: #f3e7d6; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pf-pick { display: grid; justify-items: center; gap: 5px; padding: 8px 2px 6px; border-radius: 16px; border: 2px solid transparent; background: none; }
+.pf-pick i { font-style: normal; font-size: .64rem; font-weight: 700; color: var(--text-primary); opacity: .8; text-align: center; line-height: 1.2; }
+.cb-pick.sel, .pf-pick.sel { border-color: #f0d6a6; box-shadow: 0 0 0 2px rgba(240,214,166,.55), 0 6px 16px rgba(0,0,0,.3); }
+.cb-pick.sel::after, .pf-pick.sel::after { content: '✓'; position: absolute; top: 6px; right: 9px; z-index: 7; font-size: .85rem; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+.pf-pick { position: relative; } .pf-pick.sel::after { top: 4px; right: 8px; color: #f0d6a6; }
+.pv-head { position: relative; } .pv-row { display: flex; align-items: flex-start; min-width: 0; }
+.pv-banner.lay { height: auto; aspect-ratio: 2.6 / 1; border-radius: 18px; }
+.pv-plate { flex: 0 1 auto; min-width: 0; margin: 16px 16px 0 14px; padding: 6px 22px; border-radius: 999px; font: 700 .95rem/1.2 var(--serif, Georgia, serif); letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--pc2, 255,240,215)); background: linear-gradient(180deg, rgba(var(--pc, 227,192,141), .3), rgba(0,0,0,.6)); border: 1.5px solid rgba(var(--pc, 227,192,141), .95); box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 0 4px rgba(var(--pc, 227,192,141), .45), 0 0 16px rgba(var(--pc, 227,192,141), .5); text-shadow: 0 0 8px rgba(var(--pc, 227,192,141), .85); }
+.dpfp { border: 0 !important; background: #000 !important; }
+.pv-combo { margin: 8px 2px 0; font-size: .76rem; font-weight: 700; color: var(--accent-dark); }
+/* only the picked tile moves inside the pickers, so 50+ tiles never make the phone lag */
+.pk-box button:not(.sel) .bn2 *, .pk-box button:not(.sel) .bn2 img, .pk-box button:not(.sel) .pxw, .pk-box button:not(.sel) .pxw i { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .pxw, .pxw i { animation: none !important; } }
+`; document.head.appendChild(s); })();
+/* ---------- banners & profile pictures: the 3 original banners + everything listed in Designs.json ---------- */
+const DESIGNS_FALLBACK = {"designs":[{"id":1,"layout":"banner-pfp/layouts/1797321186991.png","pfp":["banner-pfp/assets/banner-pfp/assets-1/1797313304144.png"],"banners":["banner-pfp/assets/banner-pfp/assets-1/1797313731694.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316635338.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316673065.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316676239.png"]},{"id":2,"layout":"banner-pfp/layouts/1797321188999.png","pfp":["banner-pfp/assets/banner-pfp/assets-1/1797315027683.png","banner-pfp/assets/banner-pfp/assets-1/1797315098250.png"],"banners":["banner-pfp/assets/banner-pfp/assets-1/1797315029265.png","banner-pfp/assets/banner-pfp/assets-1/1797315099504.png"]},{"id":3,"layout":"banner-pfp/layouts/1797321190533.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797315178213.png","banner-pfp/assets/banner-pfp/assets-1/1797314723026.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797315180339.png","banner-pfp/assets/banner-pfp/assets-1/1797314726425.png"]},{"id":4,"layout":"banner-pfp/layouts/1797321194037.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797315445652.png","banner-pfp/assets/banner-pfp/assets-2/1797316274444.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797315447224.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316276006.png"]},{"id":5,"layout":"banner-pfp/layouts/1797321207524.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797316074589.png","banner-pfp/assets/banner-pfp/assets-1/1797314844946.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797316317369.png","banner-pfp/assets/banner-pfp/assets-1/1797314847283.png"]},{"id":6,"layout":"banner-pfp/layouts/1797321209844.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797316140721.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797316142050.png"]},{"id":7,"layout":"banner-pfp/layouts/1797321212290.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797316203542.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797316204952.png"]},{"id":8,"layout":"banner-pfp/layouts/1797321214516.png","pfp":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316378379.png"],"banners":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316380161.png"]},{"id":9,"layout":"banner-pfp/layouts/1797321216879.png","pfp":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316446564.png"],"banners":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316448966.png"]},{"id":10,"layout":"banner-pfp/layouts/1797321219112.png","pfp":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316527773.png","banner-pfp/assets/banner-pfp/assets-1/1797314931522.png"],"banners":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316528908.png","banner-pfp/assets/banner-pfp/assets-1/1797314933482.png"]}]}; // used until (or if) Designs.json can't be fetched; the fetched file replaces it
+const LEGACY_BANNERS = [
 ['smoke', 'Midnight Smoke', '1795189305061~2.jpg', 'silver'],
 ['stars', 'Starlit Dream', '1795189305061~3.jpg', 'indigo'],
 ['wolf', 'Neon Wolf', '1795189305061~4.jpg', 'cyan']
 ];
-const bannerOf = (p) => BANNERS.find((x) => x[0] === p?.bannerId) || BANNERS[[...String(p?.username || p?.pubKey || 'x')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % BANNERS.length];
-const bannerEl = (p, cls) => { const b = bannerOf(p); return `<span class="${cls} bn2 bt-${b[3]}"><img src="${b[2]}" alt="" draggable="false"><b2-gl></b2-gl><b2-fx></b2-fx><b2-sh></b2-sh><b2-ed></b2-ed></span>`; };
+const FX_ORDER = ['ember', 'aurora', 'bloom', 'gold', 'cyan', 'indigo', 'silver'];
+const FX_COL = { ember: [255, 150, 70], gold: [240, 200, 110], aurora: [90, 230, 170], bloom: [255, 130, 190], cyan: [56, 232, 255], indigo: [130, 178, 255], silver: [225, 235, 255] };
+const tintCache = new Map(); // image src -> { t: effect type, c: [r,g,b], l: lighter [r,g,b] } learned from the picture itself
+const CAT = { pfps: [], banners: [], combos: [], pfpBy: new Map(), bnBy: new Map(), cmBy: new Map() };
+let BANNERS = LEGACY_BANNERS.slice();
+const lite = (c, t = .55) => c.map((v) => Math.round(v + (255 - v) * t));
+function buildCatalog(data) {
+const pf = [], bn = [], cm = [], pfBy = new Map(), bnBy = new Map(), cmBy = new Map();
+const num = (s) => (String(s).match(/(\d{8,})\.png/) || [])[1] || String(s).replace(/\W+/g, '').slice(-14);
+for (const d of (data && data.designs) || []) {
+const fx = FX_ORDER[(((d.id || 1) - 1) % FX_ORDER.length + FX_ORDER.length) % FX_ORDER.length], force = FX_ORDER.includes(d.effect) ? d.effect : '';
+const P = (d.pfp || []).map((src, j) => { const id = 'p' + num(src); let o = pfBy.get(id); if (!o) { o = { id, src, name: `Design ${d.id} · PFP ${j + 1}`, fx, force, design: d.id }; pfBy.set(id, o); pf.push(o); } return o; });
+const B = (d.banners || []).map((src, j) => { const id = 'b' + num(src); let o = bnBy.get(id); if (!o) { o = { id, src, name: `Design ${d.id} · Banner ${j + 1}`, fx, force, design: d.id }; bnBy.set(id, o); bn.push(o); } return o; });
+const n = Math.max(P.length, B.length);
+for (let i = 0; i < n && P.length && B.length; i++) { // the 1st pfp goes with the 1st banner, the 2nd with the 2nd … (the last one is reused when a design has more of the other kind)
+const p = P[Math.min(i, P.length - 1)], b = B[Math.min(i, B.length - 1)], id = `c${d.id}-${i + 1}`;
+const o = { id, pf: p.id, bn: b.id, design: d.id, name: n > 1 ? `Design ${d.id} · ${String.fromCharCode(65 + i)}` : `Design ${d.id}`, layout: d.layout || '' }; cmBy.set(id, o); cm.push(o);
+}
+}
+CAT.pfps = pf; CAT.banners = bn; CAT.combos = cm; CAT.pfpBy = pfBy; CAT.bnBy = bnBy; CAT.cmBy = cmBy;
+BANNERS = [...LEGACY_BANNERS, ...bn.map((b) => [b.id, b.name, b.src, b.fx, b.force, b.design])];
+}
+buildCatalog(DESIGNS_FALLBACK);
+(async () => { for (const u of ['Designs.json', 'designs.json']) { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json(); if (j && j.designs && j.designs.length) { buildCatalog(j); try { renderAll(); } catch {} return; } } catch {} } })();
+const bannerOf = (p) => {
+const b = BANNERS.find((x) => x[0] === p?.bannerId) || LEGACY_BANNERS[[...String(p?.username || p?.pubKey || 'x')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LEGACY_BANNERS.length];
+const t = tintCache.get(b[2]); return [b[0], b[1], b[2], b[4] || (t && t.t) || b[3], b[4]];
+};
+/* the effect colours come from the picture itself: the most vivid colour in the image drives glow, shine, sparkles and the ring */
+/* layout of the new designs: framed banner, round picture overlapping its bottom-left, and a name plate on the right (design 1 has no plate) */
+const layOf = (p) => { const b = BANNERS.find((x) => x[0] === p?.bannerId), d = CAT.pfpBy.get(p?.pfpId), ids = [b && b[5], d && d.design].filter(Boolean); return ids.length ? { plate: ids.some((i) => i > 1) } : null; };
+const plateEl = (p, name, tv) => { const L = layOf(p); return `<span class="pv-plate${L && L.plate ? '' : ' hidden'}"${tv ? ` style="${tv}"` : ''}>${esc(name || '')}</span>`; };
+const tvs = (b) => { const t = tintCache.get(b[2]); if (!t) return ''; const [r, g, v] = t.c, [R, G, B] = t.l; return `--b2c:rgba(${r},${g},${v},.9);--b2g:rgba(${r},${g},${v},.42);--b2s:rgba(${R},${G},${B},.42);--pc:${r},${g},${v};--pc2:${R},${G},${B}`; };
+function colorOf(im) {
+const key = im.getAttribute('src'); if (tintCache.has(key)) return tintCache.get(key);
+try {
+const W = 28, c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d', { willReadFrequently: true });
+x.drawImage(im, 0, 0, W, W); const d = x.getImageData(0, 0, W, W).data;
+const bk = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 })); let sat = 0, n = 0, ar = 0, ag = 0, ab = 0;
+for (let i = 0; i < d.length; i += 4) {
+if (d[i + 3] < 60) continue;
+const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+n++; sat += mx ? df / mx : 0; ar += d[i]; ag += d[i + 1]; ab += d[i + 2];
+if (df < .08 || mx < .2) continue;
+let h = mx === r ? ((g - b) / df + 6) % 6 : mx === g ? (b - r) / df + 2 : (r - g) / df + 4; h *= 60;
+const q = bk[Math.floor(h / 30) % 12], w = (df / mx) * (df / mx) * mx + .01; q.w += w; q.r += d[i] * w; q.g += d[i + 1] * w; q.b += d[i + 2] * w;
+}
+if (!n) return null;
+let bi = 0; bk.forEach((q, i) => { if (q.w > bk[bi].w) bi = i; });
+const q = bk[bi]; let t = 'silver', col;
+if (q.w > 0 && sat / n > .14) {
+col = [q.r / q.w, q.g / q.w, q.b / q.w]; const h = bi * 30 + 15;
+t = (h < 40 || h >= 345) ? 'ember' : h < 70 ? 'gold' : h < 170 ? 'aurora' : h < 200 ? 'cyan' : h < 255 ? 'indigo' : 'bloom';
+} else col = [ar / n, ag / n, ab / n];
+const m = Math.max(...col) || 1, f = Math.min(255 / m, 1.9); col = col.map((v) => Math.min(255, Math.round(v * f)));
+const out = { t, c: col, l: lite(col) }; tintCache.set(key, out); return out;
+} catch { return null; }
+}
+const bannerEl = (p, cls, lazy) => { const b = bannerOf(p), t = tintCache.get(b[2]); return `<span class="${cls} bn2 bt-${b[3]}" data-keep="bn:${b[2]}"${b[4] ? ' data-force="1"' : ''}${t ? ` style="${tvs(b)}"` : ''}><img src="${b[2]}" alt="" draggable="false" decoding="async"${lazy ? ' loading="lazy"' : ''}><b2-gl></b2-gl><b2-fx></b2-fx><b2-sh></b2-sh><b2-ed></b2-ed></span>`; };
+/* profile pictures: a picked design picture gets a premium ring + glow + sparkle in its own colours (fx = true on the screens where it should show) */
+const pfpSig = (p) => p?.pfpId || ((p?.pfp || '').length + ':' + (p?.pfp || '').slice(-24));
+function pxHTML(d) {
+const t = tintCache.get(d.src), fx = d.force || (t && t.t) || d.fx, c = t ? t.c : FX_COL[fx], l = t ? t.l : lite(c);
+return `<i class="pxw" data-fx="${fx}" style="--pc:${c};--pc2:${l}"><i class="pxg"></i><i class="pxe"></i><i class="pxs"></i></i>`;
+}
+const av = (p, name, fx) => {
+const d = CAT.pfpBy.get(p?.pfpId);
+if (d) return `<img class="pfp dpfp" src="${d.src}" alt="" draggable="false" decoding="async">${fx ? pxHTML(d) : ''}`;
+const s = safeImg(p?.pfp); return s ? `<img class="pfp" src="${s}" alt="">` : `<span class="pfp">${esc((name || '?').trim()[0]?.toUpperCase() || '?')}</span>`;
+};
+function setTint(el, o) { if (!el || !o) return; const [r, g, v] = o.c, [R, G, B] = o.l; el.style.setProperty('--b2c', `rgba(${r},${g},${v},.9)`); el.style.setProperty('--b2g', `rgba(${r},${g},${v},.42)`); el.style.setProperty('--b2s', `rgba(${R},${G},${B},.42)`); el.style.setProperty('--pc', `${r},${g},${v}`); el.style.setProperty('--pc2', `${R},${G},${B}`); }
+document.addEventListener('load', (e) => {
+const im = e.target; if (!(im instanceof HTMLImageElement)) return;
+const bn = im.closest && im.closest('.bn2');
+if (bn) {
+const o = colorOf(im); if (!o) return; setTint(bn, o);
+if (!bn.dataset.force) bn.className = bn.className.replace(/bt-\w+/, 'bt-' + o.t);
+const pl = bn.closest('.pv-head') && bn.closest('.pv-head').querySelector('.pv-plate'); if (pl) setTint(pl, o);
+const pr = bn.parentElement; if (pr && (pr.classList.contains('fr-row') || pr.classList.contains('pv-banner'))) { setTint(pr, o); pr.classList.add('tx'); if (!bn.dataset.force) pr.className = pr.className.replace(/bt-\w+/, 'bt-' + o.t); }
+} else if (im.classList.contains('dpfp')) {
+const o = colorOf(im); if (!o) return; const w = im.parentElement && im.parentElement.querySelector(':scope > .pxw');
+if (w) { setTint(w, o); const d = [...CAT.pfpBy.values()].find((x) => x.src === im.getAttribute('src')); w.dataset.fx = (d && d.force) || o.t; }
+}
+}, true);
+/* a repainted row keeps its already-running banner / ring, so nothing blinks or restarts */
+function keepNodes(oe, ne) { try { const olds = [...oe.querySelectorAll('[data-keep]')]; if (!olds.length) return; ne.querySelectorAll('[data-keep]').forEach((n) => { const o = olds.find((x) => x.dataset.keep === n.dataset.keep); if (o) n.replaceWith(o); }); } catch {} }
+function paintInto(el, html) { if (el.__h === html) return; el.__h = html; const t = document.createElement('template'); t.innerHTML = html; const tmp = document.createElement('div'); tmp.appendChild(t.content); keepNodes(el, tmp); el.replaceChildren(...tmp.childNodes); }
 const wide = () => matchMedia('(min-width:820px)').matches; const svg = (d, s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const mi = (ic, label) => `<span class="mi">${ic}</span><span class="ml">${label}</span>`;
 const IC = { add: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M19 8v6M16 11h6"/>'),
@@ -708,8 +855,9 @@ else if (!open && dx > 0 && !main.classList.contains('hidden')) openSide();
 let fitRaf = 0;
 const fit = () => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { fitRaf = 0;
 const v = window.visualViewport; if (!v || !app.classList.contains('active')) return;
+const hChanged = Math.abs(v.height - (fit.h || 0)) > 40; fit.h = v.height;
 app.style.height = v.height + 'px'; app.style.top = v.offsetTop + 'px';
-if (document.activeElement === input) { const b = $('cpMsgs'); b.scrollTop = b.scrollHeight; } }); };
+if (hChanged && document.activeElement === input) { const b = $('cpMsgs'); b.scrollTop = b.scrollHeight; } }); };
 window.visualViewport?.addEventListener('resize', fit);
 window.visualViewport?.addEventListener('scroll', fit);
 /* =========================================================
@@ -792,7 +940,7 @@ tx.set(ref, { uid: me });
 tx.set(doc(D(), 'chatUsers', me), { username: name, usernameLower: lower, pubKey: JSON.stringify(keys.pub), createdAt: serverTimestamp() });
 tx.set(doc(D(), 'chatPrivate', me), { keyBackup: wrapped, nicknames: {} });
 }); state.priv = await importPriv(keys.priv);
-await kvSet('priv:' + me, state.priv); state.profile = { username: name, usernameLower: lower, pubKey: JSON.stringify(keys.pub), bio: '', pfp: '', bannerId: '' };
+await kvSet('priv:' + me, state.priv); state.profile = { username: name, usernameLower: lower, pubKey: JSON.stringify(keys.pub), bio: '', pfp: '', bannerId: '', pfpId: '', comboId: '' };
 state.private = { keyBackup: wrapped, nicknames: {} };
 startListeners(); route(); toast('Chat identity created 🔐', 'success');
 } catch (e) {
@@ -882,7 +1030,7 @@ pubBusy = true;
 try {
 const me = state.uid;
 if (!pubSigs) pubSigs = (await kvGet('pubsig:' + me)) || {};
-const p = state.profile, data = { bio: p.bio || '', pfp: safeImg(p.pfp) || '', bannerId: p.bannerId || '' };
+const p = state.profile, data = { bio: p.bio || '', pfp: safeImg(p.pfp) || '', bannerId: p.bannerId || '', pfpId: p.pfpId || '', comboId: p.comboId || '' };
 const sig = hashStr(JSON.stringify(data)), targets = [me, ...state.friends.map((f) => f.uid)];
 let changed = false;
 for (const t of targets) {
@@ -899,8 +1047,8 @@ delete pubSigs[t]; changed = true; // no longer friends: they lose access to my 
 }
 if (changed) await kvSet('pubsig:' + me, pubSigs);
 const old = pubDoc.get(me);
-if (pubSigs[me] === sig && old && ['bio', 'pfp', 'banner', 'bannerId'].some((k) => old[k] !== undefined)) {
-await updateDoc(doc(D(), 'chatUsers', me), { bio: deleteField(), pfp: deleteField(), banner: deleteField(), bannerId: deleteField() }); // the readable copies are no longer needed
+if (pubSigs[me] === sig && old && ['bio', 'pfp', 'banner', 'bannerId', 'pfpId', 'comboId'].some((k) => old[k] !== undefined)) {
+await updateDoc(doc(D(), 'chatUsers', me), { bio: deleteField(), pfp: deleteField(), banner: deleteField(), bannerId: deleteField(), pfpId: deleteField(), comboId: deleteField() }); // the readable copies are no longer needed
 }
 } catch (e) { console.error(e); if (force) toast('Couldn’t save your profile', 'error'); }
 pubBusy = false;
@@ -995,7 +1143,6 @@ congrats.classList.add('active');
 /* =========================================================
 Rendering: sidebar
 ========================================================= */
-const av = (p, name) => { const s = safeImg(p?.pfp); return s ? `<img class="pfp" src="${s}" alt="">` : `<span class="pfp">${esc((name || '?').trim()[0]?.toUpperCase() || '?')}</span>`; };
 const displayName = (uid) => state.nick[uid] || state.profiles.get(uid)?.username || 'Friend';
 function unreadFor(uid) { const c = state.chats.get(chatId(state.uid, uid));
 if (!c || !c.lastAt || c.lastFrom === state.uid) return false;
@@ -1015,10 +1162,11 @@ $('csBurgerDot')?.classList.toggle('hidden', !state.incoming.length);
 } function friendRow(uid, pick) {
 const p = state.profiles.get(uid) || {}, nm = displayName(uid), b = safeImg(p.banner), un = p.username ? '@' + p.username : '';
 const pr = presence(uid);
-return `<button class="fr-row bt-${bannerOf(p)[3]}${state.active === uid ? ' sel' : ''}${pick ? ' pickable' : ''}${pick === 2 ? ' picked' : ''}" data-open="${uid}">
+const bo = bannerOf(p), tv = tvs(bo);
+return `<button class="fr-row bt-${bo[3]}${tv ? ' tx' : ''}${state.active === uid ? ' sel' : ''}${pick ? ' pickable' : ''}${pick === 2 ? ' picked' : ''}" data-open="${uid}"${tv ? ` style="${tv}"` : ''}>
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
-<span class="pfp-wrap"><span class="pfp-ring">${av(p, nm)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
+<span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
 <span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i>${window.__wt && window.__wt.callActive(uid) ? '<i class="wt-rowcall">📻 Call · Check the new call msg received</i>' : ''}</span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
@@ -1034,14 +1182,14 @@ const el = old.get(it.k);
 if (el && el.__h === it.html) { old.delete(it.k); if (el === ref) ref = ref.nextElementSibling; else box.insertBefore(el, ref); continue; }
 const t = document.createElement('template'); t.innerHTML = it.html; const ne = t.content.firstElementChild; if (!ne) continue;
 ne.__k = it.k; ne.__h = it.html;
-if (el) { old.delete(it.k); if (el === ref) ref = ref.nextElementSibling; keepVideo(el, ne); el.remove(); }
+if (el) { old.delete(it.k); if (el === ref) ref = ref.nextElementSibling; keepVideo(el, ne); keepNodes(el, ne); el.remove(); }
 box.insertBefore(ne, ref); if (watch && rowIO) rowIO.observe(ne);
 }
 old.forEach((el) => el.remove());
 }
 const cnt = (n) => `<div class="cs-label">${n}</div>`;
 function renderSide() {
-const p = state.profile; if (!p) return; $('csMe').innerHTML = `<span class="pfp-ring sm">${av(p, p.username)}</span><span><b>@${esc(p.username)}</b><i>Tap to edit your profile</i></span>`;
+const p = state.profile; if (!p) return; paintInto($('csMe'), `<span class="pfp-ring sm" data-keep="r:${esc(pfpSig(p))}">${av(p, p.username, 1)}</span><span><b>@${esc(p.username)}</b><i>Tap to edit your profile</i></span>`);
 const q = state.search.trim().toLowerCase(), items = [];
 if (state.incoming.length) {
 items.push({ k: 'l:rq', html: cnt('Friend requests') });
@@ -1070,9 +1218,9 @@ function renderHeader() {
 const uid = state.active, who = $('cpWho'), has = state.friends.length > 0;
 $('cpNote')?.classList.toggle('gone', has);
 const em = $('cpEmptyTxt'); if (em) em.innerHTML = has ? 'Select a friend<br>to start chatting' : 'Add a friend<br>to start chatting';
-if (!uid) { who.innerHTML = `<span style="min-width:0"><b class="cp-title">Chats</b>${has ? '<i>🔒 End-to-end encrypted</i>' : ''}</span>`; return; }
+if (!uid) { paintInto(who, `<span style="min-width:0"><b class="cp-title">Chats</b>${has ? '<i>🔒 End-to-end encrypted</i>' : ''}</span>`); return; }
 const p = state.profiles.get(uid) || {}, nm = displayName(uid); const pr = presence(uid);
-who.innerHTML = `<span class="pfp-wrap sm"><span class="pfp-sm">${av(p, nm)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span><span style="min-width:0"><b>${esc(nm)}</b><i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i><i>🔒 End-to-end encrypted</i></span>`;
+paintInto(who, `<span class="pfp-wrap sm"><span class="pfp-sm" data-keep="h:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span><span style="min-width:0"><b>${esc(nm)}</b><i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i><i>🔒 End-to-end encrypted</i></span>`);
 }
 let raRaf = 0;
 function renderAll() { if (raRaf) return; raRaf = requestAnimationFrame(() => { raRaf = 0; if (!state.profile) { updateBadges(); return; } renderSide(); renderHeader(); updateBadges(); renderFriendsPage(); }); }
@@ -1522,8 +1670,9 @@ catch { toast('Couldn’t remove', 'error'); }
 }
 function openFriendSheet(uid) {
 const p = state.profiles.get(uid) || {}, nm = displayName(uid), b = safeImg(p.banner);
-openSheet('Profile', `<div class="pv-banner bt-${bannerOf(p)[3]}">${bannerEl(p, 'pv-bn')}<span class="fr-sheen"></span></div>
-<div class="pv-pfpwrap"><span class="pfp-ring lg">${av(p, nm)}</span></div>
+const bo = bannerOf(p), tv = tvs(bo), cm = CAT.cmBy.get(p.comboId), L = layOf(p);
+openSheet('Profile', `<div class="pv-head"><div class="pv-banner bt-${bo[3]}${tv ? ' tx' : ''}${L ? ' lay' : ''}"${tv ? ` style="${tv}"` : ''}>${bannerEl(p, 'pv-bn')}<span class="fr-sheen"></span></div>
+<div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg">${av(p, nm, 1)}</span></div>${plateEl(p, nm, tv)}</div></div>${cm ? `<div class="pv-combo">✨ Combo: ${esc(cm.name)}</div>` : ''}
 <h3 class="pv-name">${esc(nm)}</h3><div class="pv-user">@${esc(p.username || '')}</div>
 ${(() => { const q = presence(uid); return `<div class="pv-user pres${q.on ? ' on' : ''}">● ${esc(q.txt)}</div>`; })()}
 ${p.bio ? `<p class="pv-bio">${esc(p.bio)}</p>` : ''}
@@ -1546,32 +1695,55 @@ if (f && confirm(`Remove ${nm}?`)) { try { await deleteDoc(doc(D(), 'chatRequest
 function openMeSheet() {
 if (!state.profile) return;
 const me = state.uid;
-openSheet('My profile', `<div class="pv-banner" id="mpBanner"></div>
-<div class="pv-pfpwrap"><span class="pfp-ring lg" id="mpPfp"></span></div>
-<button id="mpPfpBtn" class="sh-btn">📷 Change profile photo</button>
+openSheet('My profile', `<div class="pv-head"><div class="pv-banner" id="mpBanner"></div>
+<div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg" id="mpPfp"></span></div><span class="pv-plate hidden" id="mpPlate"></span></div></div>
+<div class="pv-combo hidden" id="mpCombo"></div>
+<button id="mpPfpBtn" class="sh-btn">📷 Upload my own photo</button>
+<button id="mpPfpOwn" class="sh-btn hidden">🙂 Use my own photo instead</button>
 <input id="mpPfpF" type="file" accept="image/*" hidden>
-<label class="sh-lab">Select banner</label>
-<div class="bn-box"><div class="bn-grid" id="mpGrid"></div></div>
+<div class="sh-h">✨ Combos <small>profile picture + banner together</small></div>
+<div class="pk-box"><div class="cb-grid" id="mpCombos"></div></div>
+<div class="sh-h">🖼️ Profile pictures <small>picture only</small></div>
+<div class="pk-box"><div class="pf-grid" id="mpPfps"></div></div>
+<div class="sh-h">🌄 Banners <small>banner only</small></div>
+<div class="pk-box"><div class="bn-grid" id="mpGrid"></div></div>
 <label class="sh-lab">Bio</label><textarea id="mpBio" maxlength="120" placeholder="Say something about you">${esc(state.profile.bio || '')}</textarea>
 <label class="sh-lab">Username</label><div class="sh-note" style="margin:0">@${esc(state.profile.username)} · <a id="mpForgot" style="color:var(--accent-dark);font-weight:700">Forgot it / create a new one</a></div>
 <button id="mpSave" class="sh-btn primary">Save profile</button>`);
+/* the three lists are built once (so their scroll position and images never reset); picking only moves the highlight */
+$('mpCombos').innerHTML = CAT.combos.map((c) => `<button class="cb-pick" data-cb="${c.id}"><span class="cb-ban">${bannerEl({ bannerId: c.bn }, 'pv-bn', 1)}</span><span class="pfp-ring sm cb-pf">${av({ pfpId: c.pf }, '', 1)}</span><i class="nm">${esc(c.name)}</i></button>`).join('') || '<div class="sh-note">No combos yet.</div>';
+$('mpPfps').innerHTML = CAT.pfps.map((x) => `<button class="pf-pick" data-pf="${x.id}"><span class="pfp-ring md">${av({ pfpId: x.id }, '', 1)}</span><i>${esc(x.name)}</i></button>`).join('') || '<div class="sh-note">No pictures yet.</div>';
+$('mpGrid').innerHTML = BANNERS.map(([id, n]) => `<button class="bn-pick" data-bn="${id}">${bannerEl({ bannerId: id }, 'pv-bn', 1)}<i>${esc(n)}</i></button>`).join('');
 const draw = () => {
-const q = state.profile;
-$('mpBanner').className = 'pv-banner bt-' + bannerOf(q)[3]; $('mpBanner').innerHTML = bannerEl(q, 'pv-bn') + '<span class="fr-sheen"></span>';
-$('mpPfp').innerHTML = av(q, q.username);
-const cur = bannerOf(q)[0]; $('mpGrid').innerHTML = BANNERS.map(([id, n]) => `<button class="bn-pick bt-${bannerOf({ bannerId: id })[3]}${cur === id ? ' sel' : ''}" data-bn="${id}">${bannerEl({ bannerId: id }, 'pv-bn')}<i>${n}</i></button>`).join('');
+const q = state.profile, b = bannerOf(q), tv = tvs(b);
+const pb = $('mpBanner'); pb.className = 'pv-banner bt-' + b[3] + (tv ? ' tx' : '') + (layOf(q) ? ' lay' : '');
+const pl = $('mpPlate'), L = layOf(q); pl.classList.toggle('hidden', !(L && L.plate)); pl.textContent = q.username || ''; if (tv) pl.setAttribute('style', tv); else pl.removeAttribute('style'); if (tv) pb.setAttribute('style', tv); else pb.removeAttribute('style');
+pb.innerHTML = bannerEl(q, 'pv-bn') + '<span class="fr-sheen"></span>';
+$('mpPfp').innerHTML = av(q, q.username, 1);
+const cm = CAT.cmBy.get(q.comboId); $('mpCombo').classList.toggle('hidden', !cm); $('mpCombo').textContent = cm ? '✨ Combo: ' + cm.name : '';
+$('mpPfpOwn').classList.toggle('hidden', !(q.pfpId && safeImg(q.pfp)));
+$('mpCombos').querySelectorAll('[data-cb]').forEach((e) => e.classList.toggle('sel', e.dataset.cb === q.comboId));
+$('mpPfps').querySelectorAll('[data-pf]').forEach((e) => e.classList.toggle('sel', e.dataset.pf === q.pfpId));
+$('mpGrid').querySelectorAll('[data-bn]').forEach((e) => e.classList.toggle('sel', e.dataset.bn === b[0]));
 };
 draw();
 const apply = (patch) => { state.profile = { ...state.profile, ...patch }; state.profiles.set(me, state.profile); draw(); renderAll(); };
 const notReady = () => { if (privReady) return false; toast('Loading your profile… try again in a moment', 'info'); return true; };
+$('mpCombos').onclick = (e) => { const b = e.target.closest('[data-cb]'); if (!b || notReady()) return; const c = CAT.cmBy.get(b.dataset.cb); if (!c) return;
+apply({ pfpId: c.pf, bannerId: c.bn, comboId: c.id }); syncProfileCopies(true); toast('Combo applied ✨', 'success');
+};
+$('mpPfps').onclick = (e) => { const b = e.target.closest('[data-pf]'); if (!b || notReady()) return;
+apply({ pfpId: b.dataset.pf, comboId: '' }); syncProfileCopies(true); toast('Profile picture applied ✨', 'success');
+};
 $('mpGrid').onclick = (e) => { const b = e.target.closest('[data-bn]'); if (!b || notReady()) return;
-apply({ bannerId: b.dataset.bn }); syncProfileCopies(true); toast('Banner applied ✨', 'success');
+apply({ bannerId: b.dataset.bn, comboId: '' }); syncProfileCopies(true); toast('Banner applied ✨', 'success');
 };
 $('mpPfpBtn').onclick = () => $('mpPfpF').click();
+$('mpPfpOwn').onclick = () => { if (notReady()) return; apply({ pfpId: '', comboId: '' }); syncProfileCopies(true); toast('Using your own photo', 'success'); };
 $('mpPfpF').onchange = async (e) => {
 const f = e.target.files[0]; e.target.value = ''; if (!f || notReady()) return;
 let data; try { data = await cropImg(f, 256, 256, .82); } catch { return toast('Couldn’t read that image', 'error'); }
-apply({ pfp: data }); syncProfileCopies(true); toast('Profile photo updated ✨', 'success');
+apply({ pfp: data, pfpId: '', comboId: '' }); syncProfileCopies(true); toast('Profile photo updated ✨', 'success');
 };
 $('mpForgot').onclick = openUsernameSheet;
 $('mpSave').onclick = () => {
