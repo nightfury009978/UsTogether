@@ -1,0 +1,99 @@
+{
+  "designs": [
+    {
+      "id": 1,
+      "layout": "banner-pfp/layouts/1797321186991.webp",
+      "pfp": ["banner-pfp/assets-1/1797313304144.webp"],
+      "banners": [
+        "banner-pfp/assets-1/1797313731694.webp",
+        "banner-pfp/assets-3/1797316635338.webp",
+        "banner-pfp/assets-3/1797316673065.webp",
+        "banner-pfp/assets-3/1797316676239.webp"
+      ]
+    },
+    {
+      "id": 2,
+      "layout": "banner-pfp/layouts/1797321188999.webp",
+      "pfp": [
+        "banner-pfp/assets-1/1797315027683.webp",
+        "banner-pfp/assets-1/1797315098250.webp"
+      ],
+      "banners": [
+        "banner-pfp/assets-1/1797315029265.webp",
+        "banner-pfp/assets-1/1797315099504.webp"
+      ]
+    },
+    {
+      "id": 3,
+      "layout": "banner-pfp/layouts/1797321190533.webp",
+      "pfp": [
+        "banner-pfp/assets-2/1797315178213.webp",
+        "banner-pfp/assets-1/1797314723026.webp"
+      ],
+      "banners": [
+        "banner-pfp/assets-2/1797315180339.webp",
+        "banner-pfp/assets-1/1797314726425.webp"
+      ]
+    },
+    {
+      "id": 4,
+      "layout": "banner-pfp/layouts/1797321194037.webp",
+      "pfp": [
+        "banner-pfp/assets-2/1797315445652.webp",
+        "banner-pfp/assets-2/1797316274444.webp"
+      ],
+      "banners": [
+        "banner-pfp/assets-2/1797315447224.webp",
+        "banner-pfp/assets-3/1797316276006.webp"
+      ]
+    },
+    {
+      "id": 5,
+      "layout": "banner-pfp/layouts/1797321207524.webp",
+      "pfp": [
+        "banner-pfp/assets-2/1797316074589.webp",
+        "banner-pfp/assets-1/1797314844946.webp"
+      ],
+      "banners": [
+        "banner-pfp/assets-2/1797316317369.webp",
+        "banner-pfp/assets-1/1797314847283.webp"
+      ]
+    },
+    {
+      "id": 6,
+      "layout": "banner-pfp/layouts/1797321209844.webp",
+      "pfp": ["banner-pfp/assets-2/1797316140721.webp"],
+      "banners": ["banner-pfp/assets-2/1797316142050.webp"]
+    },
+    {
+      "id": 7,
+      "layout": "banner-pfp/layouts/1797321212290.webp",
+      "pfp": ["banner-pfp/assets-2/1797316203542.webp"],
+      "banners": ["banner-pfp/assets-2/1797316204952.webp"]
+    },
+    {
+      "id": 8,
+      "layout": "banner-pfp/layouts/1797321214516.webp",
+      "pfp": ["banner-pfp/assets-3/1797316378379.webp"],
+      "banners": ["banner-pfp/assets-3/1797316380161.webp"]
+    },
+    {
+      "id": 9,
+      "layout": "banner-pfp/layouts/1797321216879.webp",
+      "pfp": ["banner-pfp/assets-3/1797316446564.webp"],
+      "banners": ["banner-pfp/assets-3/1797316448966.webp"]
+    },
+    {
+      "id": 10,
+      "layout": "banner-pfp/layouts/1797321219112.webp",
+      "pfp": [
+        "banner-pfp/assets-3/1797316527773.webp",
+        "banner-pfp/assets-1/1797314931522.webp"
+      ],
+      "banners": [
+        "banner-pfp/assets-3/1797316528908.webp",
+        "banner-pfp/assets-1/1797314933482.webp"
+      ]
+    }
+  ]
+}
