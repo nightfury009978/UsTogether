@@ -468,7 +468,7 @@ const CHUNK = 600000;// raw bytes per encrypted piece (about 800 KB once encoded
 const safeImg = (s) => (typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) ? s : '';
 const chatId = (a, b) => [a, b].sort().join('_');
 /* v14: new banners + pfp effects, structured profile picker, smoother repaint (injected here too so an old cached chat.css can't break it) */
-(() => { if (document.getElementById('v14css')) return; const s = document.createElement('style'); s.id = 'v14css'; s.textContent = `
+(() => { if (document.getElementById('v15css')) return; const s = document.createElement('style'); s.id = 'v15css'; s.textContent = `
 /* smoother banners: each one gets its own compositing layer so the animations never flicker or tear */
 /* extra banner effect families (colours come from each picture) */
 .bt-ember { --b2c: rgba(255,150,70,.9); --b2g: rgba(255,110,40,.45); --b2s: rgba(255,200,140,.45); }
@@ -512,17 +512,20 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 .dpfp { border: 0 !important; background: #000 !important; }
 .pv-combo { margin: 8px 2px 0; font-size: .76rem; font-weight: 700; color: var(--accent-dark); }
 /* only the picked tile moves inside the pickers, so 50+ tiles never make the phone lag */
-.ep-list { display: grid; gap: 10px; margin: 16px 0 6px; }
-.ep-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border-radius: 16px; text-align: left; color: var(--text-primary); background: linear-gradient(120deg, rgba(227,192,141,.18), rgba(227,192,141,.05)); border: 1px solid rgba(227,192,141,.42); }
-.ep-opt:active { transform: scale(.985); }
-.ep-ic { font-size: 1.4rem; } .ep-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .ep-tx b { font-size: .98rem; } .ep-tx i { font-style: normal; font-size: .74rem; opacity: .65; }
-.ep-crown { font-size: 1.15rem; filter: drop-shadow(0 0 6px rgba(240,200,110,.85)); }
-.pk-page { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg-page); transform: translate3d(100%, 0, 0); visibility: hidden; transition: transform .28s cubic-bezier(.2,.9,.25,1), visibility 0s linear .28s; }
+.ep-box { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px; padding: 14px 16px; border-radius: 16px; text-align: left; color: var(--text-primary); background: linear-gradient(120deg, rgba(227,192,141,.2), rgba(227,192,141,.06)); border: 1px solid rgba(227,192,141,.5); font-size: 1rem; }
+.ep-box b, .ep-opt b { flex: 1; font-weight: 700; } .ep-box:active, .ep-opt:active { transform: scale(.985); }
+.ep-chev, .ep-opt em { font-style: normal; font-size: 1.5rem; line-height: 1; opacity: .8; transition: transform .22s; } .ep-box.open .ep-chev { transform: rotate(90deg); }
+.ep-sub { display: none; gap: 10px; margin-top: 10px; } .ep-sub.open { display: grid; animation: epIn .22s ease both; }
+@keyframes epIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.ep-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border-radius: 16px; text-align: left; color: var(--text-primary); background: rgba(255,255,255,.04); border: 1px solid rgba(227,192,141,.3); }
+.ep-ic { font-size: 1.35rem; } .ep-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .ep-tx b { font-size: .96rem; } .ep-tx i { font-style: normal; font-size: .72rem; opacity: .62; }
+.ep-crown { font-size: 1.05rem; filter: drop-shadow(0 0 6px rgba(240,200,110,.85)); }
+.pk-page { position: absolute; inset: 0; z-index: 120; display: flex; flex-direction: column; background: var(--bg-page); transform: translate3d(100%, 0, 0); visibility: hidden; transition: transform .28s cubic-bezier(.2,.9,.25,1), visibility 0s linear .28s; }
 .pk-page.on { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.9,.25,1), visibility 0s; }
 .pk-head { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 10px; border-bottom: 1px solid var(--card-border); }
 .pk-head b { font-size: 1.1rem; color: var(--text-primary); }
-.pk-back { width: 40px; height: 40px; border-radius: 12px; font-size: 1.25rem; color: var(--text-primary); background: var(--surface-soft); }
-.pk-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pk-back { width: 40px; height: 40px; border-radius: 12px; font-size: 2rem; line-height: 1; padding-bottom: 4px; color: var(--text-primary); background: var(--surface-soft); }
+.pk-body { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 14px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .pk-foot { padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); border-top: 1px solid var(--card-border); background: var(--surface); }
 .pk-foot .sh-btn:disabled { opacity: .45; }
 .pk-list.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 6px; } .pk-list.g1 { display: grid; gap: 18px; }
@@ -531,6 +534,7 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 .pk-bn { position: relative; display: block; width: 100%; aspect-ratio: 2.6 / 1; border-radius: 18px; overflow: hidden; border: 2px solid transparent; padding: 0; content-visibility: auto; contain-intrinsic-size: auto 140px; }
 .pk-bn .bn2 { position: absolute; inset: 0; display: block; } .pk-bn img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pk-cb { position: relative; display: block; width: 100%; padding: 8px 8px 10px; border-radius: 22px; border: 2px solid transparent; text-align: left; background: rgba(255,255,255,.03); content-visibility: auto; contain-intrinsic-size: auto 230px; }
+.pk-tag { position: absolute; left: 10px; bottom: 8px; z-index: 6; padding: 2px 10px; border-radius: 999px; font-style: normal; font-size: .7rem; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); }
 .pk-nm { display: block; font-style: normal; font-size: .72rem; font-weight: 700; color: var(--text-primary); opacity: .75; text-align: center; margin-top: 4px; }
 .pk-list .sel { border-color: #f0d6a6; box-shadow: 0 0 0 2px rgba(240,214,166,.5), 0 8px 20px rgba(0,0,0,.35); }
 .pk-list .sel::after { content: '✓'; position: absolute; top: 8px; right: 12px; z-index: 9; font-weight: 800; color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,.9); }
@@ -567,8 +571,9 @@ const pf = [], bn = [], cm = [], pfBy = new Map(), bnBy = new Map(), cmBy = new 
 const num = (s) => (String(s).match(/(\d{8,})\.(?:png|webp)/) || [])[1] || String(s).replace(/\W+/g, '').slice(-14);
 for (const d of (data && data.designs) || []) {
 const fx = FX_ORDER[(((d.id || 1) - 1) % FX_ORDER.length + FX_ORDER.length) % FX_ORDER.length], force = FX_ORDER.includes(d.effect) ? d.effect : '';
-const P = (d.pfp || []).map((src, j) => { const id = 'p' + num(src); let o = pfBy.get(id); if (!o) { o = { id, src, name: `Design ${d.id} · PFP ${j + 1}`, fx, force, design: d.id }; pfBy.set(id, o); pf.push(o); } return o; });
-const B = (d.banners || []).map((src, j) => { const id = 'b' + num(src); let o = bnBy.get(id); if (!o) { o = { id, src, name: `Design ${d.id} · Banner ${j + 1}`, fx, force, design: d.id }; bnBy.set(id, o); bn.push(o); } return o; });
+const P0 = d.pfp || [], B0 = d.banners || [];
+const P = P0.map((src, j) => { const id = 'p' + num(src); let o = pfBy.get(id); if (!o) { o = { id, src, name: P0.length > 1 ? `Design ${d.id} · ${j + 1}` : `Design ${d.id}`, fx, force, design: d.id }; pfBy.set(id, o); pf.push(o); } return o; });
+const B = B0.map((src, j) => { const id = 'b' + num(src); let o = bnBy.get(id); if (!o) { o = { id, src, name: B0.length > 1 ? `Design ${d.id} · ${j + 1}` : `Design ${d.id}`, fx, force, design: d.id }; bnBy.set(id, o); bn.push(o); } return o; });
 const n = Math.max(P.length, B.length);
 for (let i = 0; i < n && P.length && B.length; i++) { // the 1st pfp goes with the 1st banner, the 2nd with the 2nd … (the last one is reused when a design has more of the other kind)
 const p = P[Math.min(i, P.length - 1)], b = B[Math.min(i, B.length - 1)], id = `c${d.id}-${i + 1}`;
@@ -1717,28 +1722,31 @@ if (f && confirm(`Remove ${nm}?`)) { try { await deleteDoc(doc(D(), 'chatRequest
 const profHead = (p, nm) => { const bo = bannerOf(p), tv = tvs(bo), L = layOf(p);
 return `<div class="pv-head"><div class="pv-banner bt-${bo[3]}${tv ? ' tx' : ''}${L ? ' lay' : ''}"${tv ? ` style="${tv}"` : ''}>${bannerEl(p, 'pv-bn')}<span class="fr-sheen"></span></div><div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg">${av(p, nm, 1)}</span></div>${plateEl(p, nm, tv)}</div></div>`; };
 /* full-screen picker page: pick only one kind of thing, then press Save (nothing changes before that) */
+function closePicker() { const pg = $('pkPage'); if (pg && pg.__close) pg.__close(); }
 function openPicker(kind, onDone) {
 const q = state.profile, me = state.uid; if (!q) return;
-let pg = $('pkPage'); if (!pg) { pg = document.createElement('div'); pg.id = 'pkPage'; pg.className = 'pk-page'; app.appendChild(pg); }
-const T = { pf: ['👑 Select profile picture', 'g3'], bn: ['👑 Select banner', 'g1'], cb: ['👑 Select combo', 'g1'] }[kind];
+let pg = $('pkPage');
+if (!pg) { pg = document.createElement('div'); pg.id = 'pkPage'; pg.className = 'pk-page'; app.appendChild(pg); window.OSBack?.add(pg, () => closePicker(), () => pg.classList.contains('on')); }
+const T = { pf: ['Select PFP', 'g3'], bn: ['Select banner', 'g1'], cb: ['Select combo', 'g1'] }[kind];
 const pend = { pf: q.pfpId || '', bn: bannerOf(q)[0], cb: q.comboId || '' };
 const orig = { ...pend }; let tok = 0;
-const nm = q.username || '';
-pg.innerHTML = `<div class="pk-head"><button class="pk-back" id="pkBack">←</button><b>${T[0]}</b></div><div class="pk-body"><div class="pk-list ${T[1]}" id="pkList"></div></div><div class="pk-foot"><button class="sh-btn primary" id="pkSave" disabled>Save</button></div>`;
+pg.innerHTML = `<div class="pk-head"><button class="pk-back" id="pkBack" aria-label="Back">‹</button><b>👑 ${T[0]}</b></div><div class="pk-body" id="pkBody"><div class="pk-list ${T[1]}" id="pkList"></div></div><div class="pk-foot"><button class="sh-btn primary" id="pkSave" disabled>Save</button></div>`;
 const list = $('pkList');
+/* every tile is named by its design (Design 1, Design 2 …), never by a user name */
 const tile = {
 pf: (x) => `<button class="pk-pf" data-id="${x.id}"><span class="pfp-ring">${av({ pfpId: x.id }, '', 1, 1)}</span><i class="pk-nm">${esc(x.name)}</i></button>`,
-bn: (b) => `<button class="pk-bn" data-id="${b[0]}">${bannerEl({ bannerId: b[0] }, 'pv-bn', 1)}</button>`,
-cb: (c) => `<button class="pk-cb" data-id="${c.id}">${profHead({ bannerId: c.bn, pfpId: c.pf }, nm)}<i class="pk-nm">${esc(c.name)}</i></button>`
+bn: (b) => `<button class="pk-bn" data-id="${b[0]}">${bannerEl({ bannerId: b[0] }, 'pv-bn', 1)}<i class="pk-tag">${esc(b[1])}</i></button>`,
+cb: (c) => `<button class="pk-cb" data-id="${c.id}">${profHead({ bannerId: c.bn, pfpId: c.pf }, 'Design ' + c.design)}<i class="pk-nm">${esc(c.name)}</i></button>`
 }[kind];
 const src = kind === 'pf' ? CAT.pfps : kind === 'bn' ? BANNERS : CAT.combos;
 const mark = () => list.querySelectorAll('[data-id]').forEach((e) => { const on = e.dataset.id === pend[kind]; e.classList.toggle('sel', on); if (on && !e.__t) { e.__t = 1; e.querySelectorAll('img').forEach((im) => { if (im.complete) applyTint(im); else im.addEventListener('load', () => applyTint(im), { once: true }); }); } });
 const dirty = () => { $('pkSave').disabled = pend[kind] === orig[kind] || !pend[kind]; };
 /* tiles are added a few at a time, so opening is instant and scrolling stays smooth */
-let i = 0; const step = (t) => { if (t !== tok) return; list.insertAdjacentHTML('beforeend', src.slice(i, i + 4).map(tile).join('')); i += 4; mark(); if (i < src.length) setTimeout(() => step(t), 70); };
+let i = 0; const step = (t) => { if (t !== tok) return; list.insertAdjacentHTML('beforeend', src.slice(i, i + 4).map(tile).join('')); i += 4; mark(); if (i < src.length) setTimeout(() => step(t), 90); };
 if (!src.length) list.innerHTML = '<div class="sh-note">Nothing here yet.</div>'; else step(tok);
 list.onclick = (e) => { const b = e.target.closest('[data-id]'); if (!b) return; pend[kind] = b.dataset.id; mark(); dirty(); };
 const close = () => { tok++; pg.classList.remove('on'); setTimeout(() => { if (!pg.classList.contains('on')) pg.innerHTML = ''; }, 320); };
+pg.__close = close;
 $('pkBack').onclick = close;
 $('pkSave').onclick = () => {
 if (!privReady) return toast('Loading your profile… try again in a moment', 'info');
@@ -1752,22 +1760,24 @@ requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('on')))
 function openMeSheet() {
 if (!state.profile) return;
 const q0 = state.profile;
-openSheet('Edit profile', `<div id="mpHead"></div>
-<div class="ep-list">
-<button class="ep-opt" data-pk="pf"><span class="ep-ic">🖼️</span><span class="ep-tx"><b>Select profile picture</b><i>Round premium frames</i></span><span class="ep-crown">👑</span></button>
-<button class="ep-opt" data-pk="bn"><span class="ep-ic">🌄</span><span class="ep-tx"><b>Select banner</b><i>Framed premium banners</i></span><span class="ep-crown">👑</span></button>
-<button class="ep-opt" data-pk="cb"><span class="ep-ic">✨</span><span class="ep-tx"><b>Select combo</b><i>Picture + banner made for each other</i></span><span class="ep-crown">👑</span></button>
+openSheet('My profile', `<div id="mpHead"></div>
+<button class="ep-box" id="epToggle" aria-expanded="false"><span class="ep-ic">✏️</span><b>Edit profile</b><em class="ep-chev">›</em></button>
+<div class="ep-sub" id="epSub">
+<button class="ep-opt" data-pk="pf"><span class="ep-ic">🖼️</span><span class="ep-tx"><b>Select PFP</b><i>Round premium frames</i></span><span class="ep-crown">👑</span><em>›</em></button>
+<button class="ep-opt" data-pk="bn"><span class="ep-ic">🌄</span><span class="ep-tx"><b>Select banner</b><i>Framed premium banners</i></span><span class="ep-crown">👑</span><em>›</em></button>
+<button class="ep-opt" data-pk="cb"><span class="ep-ic">✨</span><span class="ep-tx"><b>Select combo</b><i>PFP + banner together</i></span><span class="ep-crown">👑</span><em>›</em></button>
+<button class="ep-opt" id="mpOwn"><span class="ep-ic">📷</span><span class="ep-tx"><b>Choose my own PFP</b><i>Upload a photo from your phone</i></span><em>›</em></button>
 </div>
-<button id="mpPfpBtn" class="sh-btn${q0.pfpId ? ' hidden' : ''}">📷 Upload my own photo</button>
 <input id="mpPfpF" type="file" accept="image/*" hidden>
 <label class="sh-lab">Bio</label><textarea id="mpBio" maxlength="120" placeholder="Say something about you">${esc(q0.bio || '')}</textarea>
 <label class="sh-lab">Username</label><div class="sh-note" style="margin:0">@${esc(q0.username)} · <a id="mpForgot" style="color:var(--accent-dark);font-weight:700">Forgot it / create a new one</a></div>
 <button id="mpSave" class="sh-btn primary">Save bio</button>`);
-const draw = () => { const q = state.profile; $('mpHead').innerHTML = profHead(q, q.username); $('mpPfpBtn').classList.toggle('hidden', !!q.pfpId); };
+const draw = () => { const q = state.profile; $('mpHead').innerHTML = profHead(q, q.username); };
 draw();
 const notReady = () => { if (privReady) return false; toast('Loading your profile… try again in a moment', 'info'); return true; };
+$('epToggle').onclick = () => { const o = !$('epSub').classList.contains('open'); $('epSub').classList.toggle('open', o); $('epToggle').classList.toggle('open', o); $('epToggle').setAttribute('aria-expanded', o); };
 sheetBody.querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => openPicker(b.dataset.pk, draw); });
-$('mpPfpBtn').onclick = () => $('mpPfpF').click();
+$('mpOwn').onclick = () => $('mpPfpF').click();
 $('mpPfpF').onchange = async (e) => {
 const f = e.target.files[0]; e.target.value = ''; if (!f || notReady()) return;
 let data; try { data = await cropImg(f, 256, 256, .82); } catch { return toast('Couldn’t read that image', 'error'); }
