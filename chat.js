@@ -470,9 +470,6 @@ const chatId = (a, b) => [a, b].sort().join('_');
 /* v14: new banners + pfp effects, structured profile picker, smoother repaint (injected here too so an old cached chat.css can't break it) */
 (() => { if (document.getElementById('v14css')) return; const s = document.createElement('style'); s.id = 'v14css'; s.textContent = `
 /* smoother banners: each one gets its own compositing layer so the animations never flicker or tear */
-.bn2 { contain: paint; transform: translateZ(0); backface-visibility: hidden; }
-.bn2 img { backface-visibility: hidden; }
-.fr-row { contain: paint; }
 /* extra banner effect families (colours come from each picture) */
 .bt-ember { --b2c: rgba(255,150,70,.9); --b2g: rgba(255,110,40,.45); --b2s: rgba(255,200,140,.45); }
 .bt-ember b2-fx { background-image: radial-gradient(2px 2px at 12% 90%, #ffd9a0, transparent), radial-gradient(1.6px 1.6px at 30% 70%, #ffb866, transparent), radial-gradient(2.2px 2.2px at 52% 85%, #ffe3b8, transparent), radial-gradient(1.5px 1.5px at 71% 60%, #ff9a52, transparent), radial-gradient(1.8px 1.8px at 90% 80%, #ffd9a0, transparent); background-size: 160px 100px; animation: b2Up 4.5s linear infinite, b2Tw 1.4s ease-in-out infinite; }
@@ -505,34 +502,16 @@ const chatId = (a, b) => [a, b].sort().join('_');
 .pfp-ring.md { width: 64px; height: 64px; padding: 3px; }
 html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 /* profile pickers: three separate headed sections */
-.sh-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 20px 2px 8px; font-weight: 800; font-size: 1rem; color: var(--text-primary); }
-.sh-h small { font-weight: 600; font-size: .72rem; opacity: .6; }
-.pk-box { max-height: 272px; overflow-y: auto; padding: 10px; border: 1px solid var(--card-border); border-radius: 18px; background: var(--surface-soft); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.cb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cb-pick { position: relative; height: 112px; padding: 0; border-radius: 16px; overflow: hidden; border: 2px solid transparent; background: #14101a; }
-.cb-ban { position: absolute; left: 0; right: 0; top: 0; height: 70px; display: block; overflow: hidden; border-radius: 14px 14px 0 0; }
-.cb-pf { position: absolute; left: 10px; top: 34px; z-index: 5; }
-.cb-pick i.nm { position: absolute; left: 66px; right: 6px; bottom: 7px; font-style: normal; font-size: .74rem; font-weight: 700; color: #f3e7d6; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.pf-pick { display: grid; justify-items: center; gap: 5px; padding: 8px 2px 6px; border-radius: 16px; border: 2px solid transparent; background: none; }
-.pf-pick i { font-style: normal; font-size: .64rem; font-weight: 700; color: var(--text-primary); opacity: .8; text-align: center; line-height: 1.2; }
-.cb-pick.sel, .pf-pick.sel { border-color: #f0d6a6; box-shadow: 0 0 0 2px rgba(240,214,166,.55), 0 6px 16px rgba(0,0,0,.3); }
-.cb-pick.sel::after, .pf-pick.sel::after { content: '✓'; position: absolute; top: 6px; right: 9px; z-index: 7; font-size: .85rem; font-weight: 800; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
-.pf-pick { position: relative; } .pf-pick.sel::after { top: 4px; right: 8px; color: #f0d6a6; }
 .pv-head { position: relative; } .pv-row { display: flex; align-items: flex-start; min-width: 0; }
 .pv-banner.lay { height: auto; aspect-ratio: 2.6 / 1; border-radius: 18px; }
 .pv-plate { flex: 0 1 auto; min-width: 0; margin: 16px 16px 0 14px; padding: 6px 22px; border-radius: 999px; font: 700 .95rem/1.2 var(--serif, Georgia, serif); letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--pc2, 255,240,215)); background: linear-gradient(180deg, rgba(var(--pc, 227,192,141), .3), rgba(0,0,0,.6)); border: 1.5px solid rgba(var(--pc, 227,192,141), .95); box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 0 4px rgba(var(--pc, 227,192,141), .45), 0 0 16px rgba(var(--pc, 227,192,141), .5); text-shadow: 0 0 8px rgba(var(--pc, 227,192,141), .85); }
+.pv-plate::before, .pv-plate::after { content: '◆'; display: inline-block; font-size: .5em; vertical-align: middle; margin: 0 .7em; color: rgb(var(--pc2, 255,240,215)); text-shadow: 0 0 8px rgba(var(--pc, 227,192,141), .9); }
+.pv-plate[data-fx=ember], .pv-plate[data-fx=gold] { font-weight: 800; border-width: 2px; box-shadow: 0 0 0 3px rgba(0,0,0,.55), 0 0 0 4px rgba(var(--pc, 227,192,141), .55), 0 0 22px rgba(var(--pc, 227,192,141), .7); }
+.pv-plate[data-fx=silver], .pv-plate[data-fx=cyan] { letter-spacing: .12em; font-weight: 600; }
+.pv-plate[data-fx=bloom], .pv-plate[data-fx=indigo], .pv-plate[data-fx=aurora] { font-style: italic; }
 .dpfp { border: 0 !important; background: #000 !important; }
 .pv-combo { margin: 8px 2px 0; font-size: .76rem; font-weight: 700; color: var(--accent-dark); }
-/* pickers stay light: no extra GPU layers or particle effects on tiles that are not selected (this is what made the list paint half-empty) */
-.pk-box .bn2, .pk-box .bn2 img { transform: none; contain: none; will-change: auto; }
-.pk-box button:not(.sel) .bn2 b2-fx, .pk-box button:not(.sel) .bn2 b2-sh, .pk-box button:not(.sel) .bn2 b2-gl, .pk-box button:not(.sel) .pxw { display: none; }
-.pk-box .pfp-ring::before { display: none; } .pk-box .pfp-ring { background: #1b1512; }
-.pk-sec > summary { list-style: none; cursor: pointer; } .pk-sec > summary::-webkit-details-marker { display: none; }
-.pk-sec > summary::after { content: '▾'; margin-left: auto; padding-left: 8px; transition: transform .2s; } .pk-sec[open] > summary::after { transform: rotate(180deg); }
-.pk-sec > summary small { margin-left: 6px; }
 /* only the picked tile moves inside the pickers, so 50+ tiles never make the phone lag */
-.pk-box button:not(.sel) .bn2 *, .pk-box button:not(.sel) .bn2 img, .pk-box button:not(.sel) .pxw, .pk-box button:not(.sel) .pxw i { animation-play-state: paused; }
 .ep-list { display: grid; gap: 10px; margin: 16px 0 6px; }
 .ep-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border-radius: 16px; text-align: left; color: var(--text-primary); background: linear-gradient(120deg, rgba(227,192,141,.18), rgba(227,192,141,.05)); border: 1px solid rgba(227,192,141,.42); }
 .ep-opt:active { transform: scale(.985); }
@@ -561,6 +540,9 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 .pk-list .pv-banner { height: auto; } .pk-cb .pv-pfpwrap { margin-top: -44px; width: 88px; height: 88px; } .pk-cb .pfp-ring.lg { width: 88px; height: 88px; }
 .pk-cb .pv-plate { margin-top: 12px; font-size: .82rem; padding: 5px 16px; }
 /* friend list rows follow the layout too */
+.fr-row .bn2 b2-fx, .fr-row .bn2 b2-sh, .fr-row .bn2 b2-gl, .fr-row .fr-sheen { display: none; }
+.fr-row .pxw, .fr-row .pxw i { animation: none; }
+.pfp-ring:has(.dpfp) { background: #1b1512; } .pfp-ring:has(.dpfp)::before { display: none; }
 .fr-row.lay { height: 108px; align-items: flex-end; padding-bottom: 10px; }
 .fr-row.lay .pfp-ring { width: 64px; height: 64px; }
 .fr-row.lay .fr-scrim { background: linear-gradient(0deg, rgba(0,0,0,.6), rgba(0,0,0,0) 62%); }
@@ -568,7 +550,7 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 @media (prefers-reduced-motion: reduce) { .pxw, .pxw i { animation: none !important; } }
 `; document.head.appendChild(s); })();
 /* ---------- banners & profile pictures: the 3 original banners + everything listed in Designs.json ---------- */
-const DESIGNS_FALLBACK = {"designs":[{"id":1,"layout":"banner-pfp/layouts/1797321186991.png","pfp":["banner-pfp/assets/banner-pfp/assets-1/1797313304144.png"],"banners":["banner-pfp/assets/banner-pfp/assets-1/1797313731694.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316635338.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316673065.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316676239.png"]},{"id":2,"layout":"banner-pfp/layouts/1797321188999.png","pfp":["banner-pfp/assets/banner-pfp/assets-1/1797315027683.png","banner-pfp/assets/banner-pfp/assets-1/1797315098250.png"],"banners":["banner-pfp/assets/banner-pfp/assets-1/1797315029265.png","banner-pfp/assets/banner-pfp/assets-1/1797315099504.png"]},{"id":3,"layout":"banner-pfp/layouts/1797321190533.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797315178213.png","banner-pfp/assets/banner-pfp/assets-1/1797314723026.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797315180339.png","banner-pfp/assets/banner-pfp/assets-1/1797314726425.png"]},{"id":4,"layout":"banner-pfp/layouts/1797321194037.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797315445652.png","banner-pfp/assets/banner-pfp/assets-2/1797316274444.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797315447224.png","banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316276006.png"]},{"id":5,"layout":"banner-pfp/layouts/1797321207524.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797316074589.png","banner-pfp/assets/banner-pfp/assets-1/1797314844946.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797316317369.png","banner-pfp/assets/banner-pfp/assets-1/1797314847283.png"]},{"id":6,"layout":"banner-pfp/layouts/1797321209844.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797316140721.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797316142050.png"]},{"id":7,"layout":"banner-pfp/layouts/1797321212290.png","pfp":["banner-pfp/assets/banner-pfp/assets-2/1797316203542.png"],"banners":["banner-pfp/assets/banner-pfp/assets-2/1797316204952.png"]},{"id":8,"layout":"banner-pfp/layouts/1797321214516.png","pfp":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316378379.png"],"banners":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316380161.png"]},{"id":9,"layout":"banner-pfp/layouts/1797321216879.png","pfp":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316446564.png"],"banners":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316448966.png"]},{"id":10,"layout":"banner-pfp/layouts/1797321219112.png","pfp":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316527773.png","banner-pfp/assets/banner-pfp/assets-1/1797314931522.png"],"banners":["banner-pfp/assets/banner-pfp/banner-pfp/assets-3/1797316528908.png","banner-pfp/assets/banner-pfp/assets-1/1797314933482.png"]}]}; // used until (or if) Designs.json can't be fetched; the fetched file replaces it
+const DESIGNS_FALLBACK = {"designs":[{"id":1,"layout":"banner-pfp/layouts/1797321186991.webp","pfp":["banner-pfp/assets-1/1797313304144.webp"],"banners":["banner-pfp/assets-1/1797313731694.webp","banner-pfp/assets-3/1797316635338.webp","banner-pfp/assets-3/1797316673065.webp","banner-pfp/assets-3/1797316676239.webp"]},{"id":2,"pfp":["banner-pfp/assets-1/1797315027683.webp","banner-pfp/assets-1/1797315098250.webp"],"banners":["banner-pfp/assets-1/1797315029265.webp","banner-pfp/assets-1/1797315099504.webp"]},{"id":3,"pfp":["banner-pfp/assets-2/1797315178213.webp","banner-pfp/assets-1/1797314723026.webp"],"banners":["banner-pfp/assets-2/1797315180339.webp","banner-pfp/assets-1/1797314726425.webp"]},{"id":4,"pfp":["banner-pfp/assets-2/1797315445652.webp","banner-pfp/assets-2/1797316274444.webp"],"banners":["banner-pfp/assets-2/1797315447224.webp","banner-pfp/assets-3/1797316276006.webp"]},{"id":5,"pfp":["banner-pfp/assets-2/1797316074589.webp","banner-pfp/assets-1/1797314844946.webp"],"banners":["banner-pfp/assets-2/1797316317369.webp","banner-pfp/assets-1/1797314847283.webp"]},{"id":6,"pfp":["banner-pfp/assets-2/1797316140721.webp"],"banners":["banner-pfp/assets-2/1797316142050.webp"]},{"id":7,"pfp":["banner-pfp/assets-2/1797316203542.webp"],"banners":["banner-pfp/assets-2/1797316204952.webp"]},{"id":8,"pfp":["banner-pfp/assets-3/1797316378379.webp"],"banners":["banner-pfp/assets-3/1797316380161.webp"]},{"id":9,"pfp":["banner-pfp/assets-3/1797316446564.webp"],"banners":["banner-pfp/assets-3/1797316448966.webp"]},{"id":10,"pfp":["banner-pfp/assets-3/1797316527773.webp","banner-pfp/assets-1/1797314931522.webp"],"banners":["banner-pfp/assets-3/1797316528908.webp","banner-pfp/assets-1/1797314933482.webp"]}]}; // used until (or if) Designs.json can't be fetched; the fetched file replaces it
 const LEGACY_BANNERS = [
 ['smoke', 'Midnight Smoke', '1795189305061~2.jpg', 'silver'],
 ['stars', 'Starlit Dream', '1795189305061~3.jpg', 'indigo'],
@@ -582,7 +564,7 @@ let BANNERS = LEGACY_BANNERS.slice();
 const lite = (c, t = .55) => c.map((v) => Math.round(v + (255 - v) * t));
 function buildCatalog(data) {
 const pf = [], bn = [], cm = [], pfBy = new Map(), bnBy = new Map(), cmBy = new Map();
-const num = (s) => (String(s).match(/(\d{8,})\.png/) || [])[1] || String(s).replace(/\W+/g, '').slice(-14);
+const num = (s) => (String(s).match(/(\d{8,})\.(?:png|webp)/) || [])[1] || String(s).replace(/\W+/g, '').slice(-14);
 for (const d of (data && data.designs) || []) {
 const fx = FX_ORDER[(((d.id || 1) - 1) % FX_ORDER.length + FX_ORDER.length) % FX_ORDER.length], force = FX_ORDER.includes(d.effect) ? d.effect : '';
 const P = (d.pfp || []).map((src, j) => { const id = 'p' + num(src); let o = pfBy.get(id); if (!o) { o = { id, src, name: `Design ${d.id} · PFP ${j + 1}`, fx, force, design: d.id }; pfBy.set(id, o); pf.push(o); } return o; });
@@ -590,14 +572,14 @@ const B = (d.banners || []).map((src, j) => { const id = 'b' + num(src); let o =
 const n = Math.max(P.length, B.length);
 for (let i = 0; i < n && P.length && B.length; i++) { // the 1st pfp goes with the 1st banner, the 2nd with the 2nd … (the last one is reused when a design has more of the other kind)
 const p = P[Math.min(i, P.length - 1)], b = B[Math.min(i, B.length - 1)], id = `c${d.id}-${i + 1}`;
-const o = { id, pf: p.id, bn: b.id, design: d.id, name: n > 1 ? `Design ${d.id} · ${String.fromCharCode(65 + i)}` : `Design ${d.id}`, layout: d.layout || '' }; cmBy.set(id, o); cm.push(o);
+const o = { id, pf: p.id, bn: b.id, design: d.id, name: n > 1 ? `Design ${d.id} · ${String.fromCharCode(65 + i)}` : `Design ${d.id}` }; cmBy.set(id, o); cm.push(o);
 }
 }
 CAT.pfps = pf; CAT.banners = bn; CAT.combos = cm; CAT.pfpBy = pfBy; CAT.bnBy = bnBy; CAT.cmBy = cmBy;
 BANNERS = [...LEGACY_BANNERS, ...bn.map((b) => [b.id, b.name, b.src, b.fx, b.force, b.design])];
 }
 buildCatalog(DESIGNS_FALLBACK);
-(async () => { for (const u of ['Designs.json', 'designs.json']) { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json(); if (j && j.designs && j.designs.length) { buildCatalog(j); try { renderAll(); } catch {} return; } } catch {} } })();
+(async () => { for (const u of ['banner-pfp/designs.json', 'banner-pfp/Designs.json', 'designs.json', 'Designs.json']) { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json(); if (j && j.designs && j.designs.length) { buildCatalog(j); try { renderAll(); } catch {} return; } } catch {} } })();
 const bannerOf = (p) => {
 const b = BANNERS.find((x) => x[0] === p?.bannerId) || LEGACY_BANNERS[[...String(p?.username || p?.pubKey || 'x')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LEGACY_BANNERS.length];
 const t = tintCache.get(b[2]); return [b[0], b[1], b[2], b[4] || (t && t.t) || b[3], b[4]];
@@ -605,7 +587,7 @@ const t = tintCache.get(b[2]); return [b[0], b[1], b[2], b[4] || (t && t.t) || b
 /* the effect colours come from the picture itself: the most vivid colour in the image drives glow, shine, sparkles and the ring */
 /* layout of the new designs: framed banner, round picture overlapping its bottom-left, and a name plate on the right (design 1 has no plate) */
 const layOf = (p) => { const b = BANNERS.find((x) => x[0] === p?.bannerId), d = CAT.pfpBy.get(p?.pfpId), ids = [b && b[5], d && d.design].filter(Boolean); return ids.length ? { plate: ids.some((i) => i > 1) } : null; };
-const plateEl = (p, name, tv) => { const L = layOf(p); return `<span class="pv-plate${L && L.plate ? '' : ' hidden'}"${tv ? ` style="${tv}"` : ''}>${esc(name || '')}</span>`; };
+const plateEl = (p, name, tv) => { const L = layOf(p); return `<span class="pv-plate${L && L.plate ? '' : ' hidden'}" data-fx="${bannerOf(p)[3]}"${tv ? ` style="${tv}"` : ''}>${esc(name || '')}</span>`; };
 const tvs = (b) => { const t = tintCache.get(b[2]); if (!t) return ''; const [r, g, v] = t.c, [R, G, B] = t.l; return `--b2c:rgba(${r},${g},${v},.9);--b2g:rgba(${r},${g},${v},.42);--b2s:rgba(${R},${G},${B},.42);--pc:${r},${g},${v};--pc2:${R},${G},${B}`; };
 function colorOf(im) {
 const key = im.getAttribute('src'); if (tintCache.has(key)) return tintCache.get(key);
@@ -645,19 +627,20 @@ if (d) return `<img class="pfp dpfp" src="${d.src}" alt="" draggable="false" dec
 const s = safeImg(p?.pfp); return s ? `<img class="pfp" src="${s}" alt="">` : `<span class="pfp">${esc((name || '?').trim()[0]?.toUpperCase() || '?')}</span>`;
 };
 function setTint(el, o) { if (!el || !o) return; const [r, g, v] = o.c, [R, G, B] = o.l; el.style.setProperty('--b2c', `rgba(${r},${g},${v},.9)`); el.style.setProperty('--b2g', `rgba(${r},${g},${v},.42)`); el.style.setProperty('--b2s', `rgba(${R},${G},${B},.42)`); el.style.setProperty('--pc', `${r},${g},${v}`); el.style.setProperty('--pc2', `${R},${G},${B}`); }
-document.addEventListener('load', (e) => {
-const im = e.target; if (!(im instanceof HTMLImageElement)) return;
+function applyTint(im) {
 const bn = im.closest && im.closest('.bn2');
 if (bn) {
 const o = colorOf(im); if (!o) return; setTint(bn, o);
 if (!bn.dataset.force) bn.className = bn.className.replace(/bt-\w+/, 'bt-' + o.t);
-const pl = bn.closest('.pv-head') && bn.closest('.pv-head').querySelector('.pv-plate'); if (pl) setTint(pl, o);
+const pl = bn.closest('.pv-head') && bn.closest('.pv-head').querySelector('.pv-plate'); if (pl) { setTint(pl, o); if (!bn.dataset.force) pl.dataset.fx = o.t; }
 const pr = bn.parentElement; if (pr && (pr.classList.contains('fr-row') || pr.classList.contains('pv-banner'))) { setTint(pr, o); pr.classList.add('tx'); if (!bn.dataset.force) pr.className = pr.className.replace(/bt-\w+/, 'bt-' + o.t); }
 } else if (im.classList.contains('dpfp')) {
 const o = colorOf(im); if (!o) return; const w = im.parentElement && im.parentElement.querySelector(':scope > .pxw');
 if (w) { setTint(w, o); const d = [...CAT.pfpBy.values()].find((x) => x.src === im.getAttribute('src')); w.dataset.fx = (d && d.force) || o.t; }
 }
-}, true);
+}
+/* colours are read from a picture only when it is really shown (not for every tile of a picker), so big images are not decoded all at once */
+document.addEventListener('load', (e) => { const im = e.target; if (!(im instanceof HTMLImageElement) || (im.closest && im.closest('.pk-list'))) return; applyTint(im); }, true);
 /* a repainted row keeps its already-running banner / ring, so nothing blinks or restarts */
 function keepNodes(oe, ne) { try { const olds = [...oe.querySelectorAll('[data-keep]')]; if (!olds.length) return; ne.querySelectorAll('[data-keep]').forEach((n) => { const o = olds.find((x) => x.dataset.keep === n.dataset.keep); if (o) n.replaceWith(o); }); } catch {} }
 function paintInto(el, html) { if (el.__h === html) return; el.__h = html; const t = document.createElement('template'); t.innerHTML = html; const tmp = document.createElement('div'); tmp.appendChild(t.content); keepNodes(el, tmp); el.replaceChildren(...tmp.childNodes); }
@@ -785,7 +768,6 @@ document.body.insertAdjacentHTML('beforeend', `
 <header class="cp-head">
 <button id="cpToggle" class="cp-btn" aria-label="Friends">${IC.panel}</button>
 <button id="cpWho" class="cp-who"></button>
-<button id="cpWalkie" class="cp-btn cp-wt" aria-label="Walkie talkie"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7V2.500"/><rect x="5" y="7" width="11" height="15" rx="3"/><path d="M8 11h5M8 14h5"/><circle cx="10.500" cy="18.500" r="1.100"/><path d="M19 9.500v6M21.500 11v3"/></svg></button>
 <button id="cpMore" class="cp-btn" aria-label="More options">${IC.dots}</button>
 <div id="cpMenu" class="cs-menu cp-menu">
 <button id="cpmRemove" class="danger">${mi(IC.userMinus, 'Remove friend')}</button>
@@ -1046,7 +1028,7 @@ renderAll(); if (uid === state.active) queuePaint();
 function watchProfile(uid) {
 if (state.watch.has(uid)) return;
 state.watch.set('p:' + uid, onSnapshot(doc(D(), 'chatPresence', uid), (s) => {
-const pd = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; state.presence.set(uid, pd); trackTyping(uid, pd); try { window.__wt?.presence(uid, pd); } catch {} if (uid !== state.uid) renderAll();
+const pd = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; state.presence.set(uid, pd); trackTyping(uid, pd); if (uid !== state.uid) renderAll();
 }, () => {}));
 state.watch.set(uid, onSnapshot(doc(D(), 'chatUsers', uid), (s) => {
 pubDoc.set(uid, s.exists() ? s.data() : null); mergeProfile(uid);
@@ -1118,7 +1100,7 @@ celebrate(uid, req.to === me); // true = I accepted, false = they accepted mine
 /* ---------- presence (online / last seen) ---------- */
 function startPresence() {
 if (hbTimer) return;
-const beat = (on) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), { online: on, lastSeen: serverTimestamp(), ...(on ? {} : { typing: false, typingTo: null, wtTx: null }) }, { merge: true }).catch(() => {}); };
+const beat = (on) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), { online: on, lastSeen: serverTimestamp(), ...(on ? {} : { typing: false, typingTo: null }) }, { merge: true }).catch(() => {}); };
 beat(!document.hidden); hbTimer = setInterval(() => { if (!document.hidden) beat(true); if (app.classList.contains('active') && state.profile) renderAll(); }, 30000);
 if (!presenceBound) {
 presenceBound = true;
@@ -1207,7 +1189,7 @@ return `<button class="fr-row bt-${bo[3]}${L ? ' lay' : ''}${L && L.plate ? ' lp
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
 <span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
-<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i>${window.__wt && window.__wt.callActive(uid) ? '<i class="wt-rowcall">📻 Call · Check the new call msg received</i>' : ''}</span>
+<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
 const rowIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '60px' }) : null;
@@ -1330,7 +1312,6 @@ const g = ['✦', '·', '✧'], few = matchMedia('(prefers-reduced-motion: reduc
 el.innerHTML = Array.from({ length: few ? 8 : n }, () => `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--s:${(8 + Math.random() * 14).toFixed(0)}px;--t:${(7 + Math.random() * 8).toFixed(1)}s;--dl:${(-Math.random() * 12).toFixed(1)}s;--sw:${((Math.random() - .5) * 60).toFixed(0)}px">${g[(Math.random() * 3) | 0]}</i>`).join('');
 }
 /* ---------- reply to a message (the ↩ arrow beside every message) ---------- */
-const REPLY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg>';
 const replyLabel = (r) => r.k === 'img' ? '📷 Photo' : r.k === 'vid' ? '🎥 Video' : r.k === 'aud' ? '🎧 Voice message' : r.k === 'file' ? '📄 File' : (r.x || 'Message');
 const replyWho = (r) => r.f === state.uid ? 'You' : displayName(r.f);
 function renderReply() {
@@ -1751,7 +1732,7 @@ bn: (b) => `<button class="pk-bn" data-id="${b[0]}">${bannerEl({ bannerId: b[0] 
 cb: (c) => `<button class="pk-cb" data-id="${c.id}">${profHead({ bannerId: c.bn, pfpId: c.pf }, nm)}<i class="pk-nm">${esc(c.name)}</i></button>`
 }[kind];
 const src = kind === 'pf' ? CAT.pfps : kind === 'bn' ? BANNERS : CAT.combos;
-const mark = () => list.querySelectorAll('[data-id]').forEach((e) => e.classList.toggle('sel', e.dataset.id === pend[kind]));
+const mark = () => list.querySelectorAll('[data-id]').forEach((e) => { const on = e.dataset.id === pend[kind]; e.classList.toggle('sel', on); if (on && !e.__t) { e.__t = 1; e.querySelectorAll('img').forEach((im) => { if (im.complete) applyTint(im); else im.addEventListener('load', () => applyTint(im), { once: true }); }); } });
 const dirty = () => { $('pkSave').disabled = pend[kind] === orig[kind] || !pend[kind]; };
 /* tiles are added a few at a time, so opening is instant and scrolling stays smooth */
 let i = 0; const step = (t) => { if (t !== tok) return; list.insertAdjacentHTML('beforeend', src.slice(i, i + 4).map(tile).join('')); i += 4; mark(); if (i < src.length) setTimeout(() => step(t), 70); };
@@ -2047,10 +2028,10 @@ const chs = document.querySelectorAll('#storiesFeed .story-accordion-card');
 set('bnStoryT', chs.length ? 'Chapter ' + chs.length : 'Our chapters');
 set('bnStoryS', chs[0]?.querySelector('.story-accordion-title')?.textContent || '');
 const un = state.friends.filter((f) => unreadFor(f.uid)).length, rq = state.incoming.length;
-const ct = $('bnChatT'), wcu = (window.__wt && window.__wt.callUid()) || null, ctxt = wcu ? 'Call' : un ? 'New message' : rq ? rq + ' new request' + (rq > 1 ? 's' : '') : 'Welcome to chat';
+const ct = $('bnChatT'), ctxt = un ? 'New message' : rq ? rq + ' new request' + (rq > 1 ? 's' : '') : 'Welcome to chat';
 if (ct && ct.textContent !== ctxt) { ct.textContent = ctxt; ct.classList.remove('swap'); void ct.offsetWidth; ct.classList.add('swap'); }
-ct?.classList.toggle('bn-new', !!un || !!wcu); { let sb = $('bnChatS'); if (!sb && ct) { ct.insertAdjacentHTML('afterend', '<span id="bnChatS" class="wt-sub"></span>'); sb = $('bnChatS'); } if (sb) sb.textContent = wcu ? 'Check the new call msg received' : ''; } ct?.classList.toggle('bn-call-mute', callSt.on && callSt.muted); $('bnChat')?.classList.toggle('has-new', !!un && !callSt.on); $('bnChat')?.classList.toggle('on-call', callSt.on); $('bnChat')?.classList.toggle('on-call-mute', callSt.on && callSt.muted);
-const dot = !!(un || rq || wcu) && !callSt.on;
+ct?.classList.toggle('bn-new', !!un); ct?.classList.toggle('bn-call-mute', callSt.on && callSt.muted); $('bnChat')?.classList.toggle('has-new', !!un && !callSt.on); $('bnChat')?.classList.toggle('on-call', callSt.on); $('bnChat')?.classList.toggle('on-call-mute', callSt.on && callSt.muted);
+const dot = !!(un || rq) && !callSt.on;
 $('bnChatDot').classList.toggle('hidden', !dot);
 }
 tick(); setInterval(tick, 1000);
@@ -2165,7 +2146,6 @@ VOICE CALLS — WebRTC audio, the two phones find each other through Firestore (
    sealed with your private chat key before it touches Firestore. */
 /* Optional relay for networks that block direct calls. Leave empty to stay STUN-only.
    To use one, paste your own server here, e.g. { urls: 'turn:your.server:3478', username: '…', credential: '…' } */
-const TURN_SERVERS = []; // no third-party relay: calls go phone-to-phone only. (To add your own relay later, put { urls: 'turn:your.server:3478', username: '…', credential: '…' } here.)
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, ...TURN_SERVERS], iceCandidatePoolSize: 2, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' };
 const sealC = async (uid, obj) => { const { iv, ct } = await encJSON(await sharedKey(uid), obj); return { iv, ct }; };
 const openC = async (uid, o) => decJSON(await sharedKey(uid), o.iv, o.ct);
@@ -2194,20 +2174,6 @@ try { a.setSinkId?.(call.spk ? 'default' : 'communications')?.catch?.(() => {});
 $('callSpk')?.classList.toggle('on', call.spk);
 }
 function ringStop() { if (call.ring) { clearInterval(call.ring.iv); try { call.ring.ctx.close(); } catch {} call.ring = null; } }
-function ringStart(incoming) {
-ringStop();
-try {
-const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
-const beep = () => {
-const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
-o.type = 'sine'; o.frequency.value = incoming ? 880 : 440;
-g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .05); g.gain.linearRampToValueAtTime(0, t + .6);
-o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .65);
-if (incoming) navigator.vibrate?.([300, 150, 300]);
-};
-beep(); call.ring = { ctx, iv: setInterval(beep, 2200) };
-} catch {}
-}
 function callActs(mode) {
 const b = (cls, id, label, svg, cap) => `<div class="cb"><button type="button" class="call-btn ${cls}" id="${id}" aria-label="${label}">${svg}</button><small>${cap}</small></div>`;
 $('callActs').innerHTML = mode === 'off'
@@ -2224,20 +2190,8 @@ if ($('callSpk')) $('callSpk').onclick = () => { call.spk = !call.spk; applySpea
 if ($('callMute')) $('callMute').onclick = () => { call.muted = !call.muted; call.stream?.getAudioTracks().forEach((t) => { t.enabled = !call.muted; }); $('callMute').classList.toggle('on', call.muted); paintPill(); };
 }
 function setState(t, shade, ok) { const el = $('callState'); el.textContent = t; el.classList.toggle('shade', !!shade); el.classList.toggle('ok', !!ok); }
-function showCall(uid, mode, text) {
-const ui = $('callUI'); call.uid = uid;
-const nm = displayName(uid) || 'Unknown';
-ui.classList.add('active'); ui.classList.toggle('ringing', mode === 'in' || mode === 'dial'); if (mode !== 'off') ui.classList.remove('offline'); ui.classList.toggle('incoming', mode === 'in'); ui.setAttribute('aria-hidden', 'false');
-$('callName').textContent = nm; $('callInit').textContent = (Array.from(nm.trim())[0] || '?').toUpperCase();
-setState(text || '', /^Connecting/.test(text || ''));
-callActs(mode);
-}
 let offTo = 0;
 function closeOffline() { clearTimeout(offTo); const ui = $('callUI'); if (ui.classList.contains('offline') && !call.id && !call.incoming) { ui.classList.remove('active', 'offline'); ui.setAttribute('aria-hidden', 'true'); } }
-function showOffline(uid) {
-const ui = $('callUI'); ui.classList.add('offline'); showCall(uid, 'off', 'Offline');
-$('callName').textContent = displayName(uid); clearTimeout(offTo); offTo = setTimeout(closeOffline, 4500);
-}
 function armConn() { // starts counting only once the other person has answered
 clearTimeout(call.connTo);
 call.connTo = setTimeout(() => { if (call.id && !call.t0) { toast('Couldn’t connect. Your two networks may be blocking direct calls.', 'error'); hangup('ended', 'Couldn’t connect'); } }, 30000);
@@ -2304,35 +2258,6 @@ async function hangup(status, msg) {
 const id = call.id; endLocal(msg || (status === 'ended' ? 'Call ended' : ''));
 if (id) { try { await updateDoc(callDoc(id), { status }); } catch {} }
 }
-async function startCall(uid) {
-if (call.id || call.incoming) return toast('You’re already in a call', 'info');
-if (!state.friends.some((f) => f.uid === uid)) return toast('You can only call friends', 'info');
-if (!presence(uid).on) return showOffline(uid);
-if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) return toast('Calling isn’t supported on this browser', 'error');
-try { call.stream = await navigator.mediaDevices.getUserMedia(MIC_OPTS); }
-catch { return toast('Please allow the microphone to make a call', 'error'); }
-call.role = 'caller'; showCall(uid, 'dial', 'Connecting'); ringStart(false); wakeOn();
-const pc = makePc(); call.stream.getTracks().forEach((t) => pc.addTrack(t, call.stream));
-const ref = doc(collection(D(), 'calls')); call.id = ref.id;
-let ready = false; const buf = [];
-const putC = async (c) => addDoc(collection(ref, 'callerCandidates'), await sealC(uid, c)).catch(() => {});
-pc.onicecandidate = (e) => { if (!e.candidate) return; const c = e.candidate.toJSON(); if (ready) putC(c); else buf.push(c); };
-try {
-const offer = await pc.createOffer({ offerToReceiveAudio: true }); offer.sdp = tuneSdp(offer.sdp); await pc.setLocalDescription(offer); tuneSender(pc);
-await setDoc(ref, { from: state.uid, to: uid, status: 'ringing', offer: await sealC(uid, { type: offer.type, sdp: offer.sdp }), createdAt: serverTimestamp() });
-} catch { endLocal('Couldn’t start the call'); toast('Couldn’t start the call', 'error'); return; }
-ready = true; buf.forEach((c) => putC(c));
-call.unsubs.push(onSnapshot(ref, async (sn) => {
-const d = sn.data(); if (!d || call.id !== ref.id) return;
-if (d.answer && !pc.currentRemoteDescription) { try { await pc.setRemoteDescription(await openC(uid, d.answer)); flushCands(); } catch {} }
-if (d.status === 'active' && !call.t0) { setState('Connecting', true); if (!call.connTo) armConn(); }
-if (d.status === 'declined') endLocal('Call declined');
-else if (d.status === 'ended' || d.status === 'missed') endLocal(call.t0 ? 'Call ended' : 'No answer');
-}, () => {}));
-call.unsubs.push(onSnapshot(collection(ref, 'calleeCandidates'), (sn) => { sn.docChanges().forEach(async (c) => { if (c.type === 'added') { try { addCand(await openC(uid, c.doc.data())); } catch {} } }); }, () => {}));
-pc.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'connected') goLive(); });
-call.ringTo = setTimeout(() => { if (call.id === ref.id && !call.t0) hangup('missed', 'No answer'); }, 45000);
-}
 async function declineCall() {
 const inc = call.incoming; if (!inc) return;
 endLocal('');
@@ -2361,26 +2286,7 @@ call.unsubs.push(onSnapshot(ref, (sn) => { const d = sn.data(); if (!d || call.i
 /* incoming calls: listen for a "ringing" call addressed to me */
 let callUnsub = null, callUid = null;
 function stopCallListener() { try { callUnsub?.(); } catch {} callUnsub = null; callUid = null; }
-function listenCalls(uid) {
-stopCallListener(); callUid = uid;
-try {
-callUnsub = onSnapshot(query(collection(D(), 'calls'), where('to', '==', uid), where('status', '==', 'ringing')), (sn) => {
-sn.docChanges().forEach((c) => {
-if (c.type !== 'added') return;
-const d = c.doc.data(), id = c.doc.id;
-const t = d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now();
-if (Date.now() - t > 60000) return; // an old call that nobody answered
-if (call.id || call.incoming) { updateDoc(callDoc(id), { status: 'declined' }).catch(() => {}); return; }
-call.incoming = { id, uid: d.from, offer: d.offer }; call.role = 'callee';
-showCall(d.from, 'in', 'Incoming call'); ringStart(true); wakeOn();
-call.unsubs.push(onSnapshot(callDoc(id), (s2) => { const x = s2.data(); if (!x || !call.incoming || call.incoming.id !== id) return; if (!call.t0 && (x.status === 'ended' || x.status === 'missed')) endLocal('Missed call'); }, () => {}));
-call.ringTo = setTimeout(() => { if (call.incoming && call.incoming.id === id && !call.t0 && !call.accepting) { updateDoc(callDoc(id), { status: 'missed' }).catch(() => {}); endLocal('Missed call'); } }, 45000);
-});
-}, () => {});
-} catch (e) { console.error(e); }
-}
 onAuthStateChanged(O().auth, (u) => { if (!u) { stopCallListener(); endLocal(''); return; } });
-/* voice calls were replaced by the walkie talkie (see the v8 block at the end) */
 window.addEventListener('pagehide', (e) => { if (!e.persisted && call.id) { try { updateDoc(callDoc(call.id), { status: 'ended' }); } catch {} } });
 
 /* =========================================================
@@ -2572,459 +2478,6 @@ $('cpmKb').onclick = () => { $('cpMenu').classList.remove('open'); if (cfg.on) d
 apply();
 })();
 
-/* =========================================================
-v11 — WALKIE TALKIE — paste at the VERY END of chat.js (load-safe: it can be pasted only once, and an error in it can never stop the rest of the app)
- • every message is stored first, then played one at a time (never overlapping)
- • "sent while online" / "sent while you were offline" on the black display
- • history (green = heard, red = not heard) that disappears when the message is deleted
- • voice quality adapts to your internet (low / medium / high)
- • end-to-end encrypted, engine stays ON until the needle is pulled down
-========================================================= */
-try { (function () {
-if (window.__wt) return;
-const WT_KEEP = 15 * 60 * 1000, WT_CHS = 0.4;
-const WT_Q = [{ r: 8000, b: 1 }, { r: 16000, b: 1 }, { r: 16000, b: 2 }]; // 0 low · 1 medium · 2 high
-var wt = { open: null, peer: null, on: false, tx: false, p: 0, ctx: null, stream: null, src: null, node: null, mute: null, wl: false, cr: 48000, ratio: 3, rate: 16000, chN: 6400, q: 1, acc: 0, cnt: 0, pos: 0, out: [], mid: '', ci: 0, wr: [], samples: 0, tok: 0, txState: '', txOnline: true, txClr: 0, rxUntil: 0, lvl: 0, rf: null, verb: null, srcs: [], stopGen: 0, pumping: false, lat: 0, latN: 0, fail: 0 };
-var wtPeer = new Map(), wtCalls = new Map(), wtMeta = new Map(), wtMy = new Map(), wtTxSeen = new Map(), wtHandled = new Set(), wtDel = new Set(), wtWatch = new Map(), wtNotified = new Set(), wtFails = new Map(), wtFailed = [];
-var wtNow = null, wtBatch = null, wtSigPrev = '';
-const wtSleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const wtRace = (p, ms) => Promise.race([p, wtSleep(ms).then(() => false)]);
-
-/* ---- 8-bit mu-law ---- */
-function mulawEnc(s) { let sign = (s >> 8) & 0x80; if (sign) s = -s; if (s > 32635) s = 32635; s += 0x84; let e = 7; for (let m = 0x4000; (s & m) === 0 && e > 0; m >>= 1) e--; return ~(sign | (e << 4) | ((s >> (e + 3)) & 0x0F)) & 0xFF; }
-function mulawDec(u) { u = ~u & 0xFF; const e = (u >> 4) & 7; let s = (((u & 0x0F) << 3) + 0x84) << e; s -= 0x84; return (u & 0x80) ? -s : s; }
-
-/* ---- pending messages + "call" marker ---- */
-const wtMs = (t) => (t && t.toMillis ? t.toMillis() : 0);
-function wtPending(uid) { const mm = wtMeta && wtMeta.get(uid); if (!mm) return []; return [...mm.values()].filter((m) => !m.playedAt && !wtHandled.has(m.mid) && m.n > 0).sort((a, b) => wtMs(a.at) - wtMs(b.at)); }
-function wtPendingCount(uid) { return wtPending(uid).length; }
-function wtCallActive(uid) { if (!wtCalls || wt.open === uid) return false; return (wtCalls.has(uid) && presence(uid).on) || wtPendingCount(uid) > 0; }
-function wtCallUid() { if (!wtCalls) return null; for (const f of state.friends) if (wtCallActive(f.uid)) return f.uid; return null; }
-function wtRerender() { const sig = state.friends.map((f) => f.uid + ':' + (wtCallActive(f.uid) ? 1 : 0) + ':' + wtPendingCount(f.uid)).join('|'); if (sig === wtSigPrev) return; wtSigPrev = sig; state.sig = ''; renderAll(); }
-const wtSet = (o) => { if (state.uid) setDoc(doc(D(), 'chatPresence', state.uid), o, { merge: true }).catch(() => {}); };
-const wtName = (uid) => '@' + ((state.profiles.get(uid) || {}).username || displayName(uid));
-function wtTxActive(uid) {
-const s = wtTxSeen.get(uid); if (!s) return false;
-if (s.end && Date.now() - s.end > 15000) { wtTxSeen.delete(uid); return false; }
-if (Date.now() - s.at > 90000) { wtTxSeen.delete(uid); return false; }
-const mm = wtMeta.get(uid); if (mm && mm.has(s.mid)) { wtTxSeen.delete(uid); return false; }
-return true;
-}
-
-function wtPresence(uid, pd) {
-if (!uid || uid === state.uid) return;
-wtMetaWatch(uid);
-const mine = !!(pd && pd.wtTo === state.uid), on = !!(pd && pd.wtOn && mine), tx = pd && pd.wtTx && mine ? pd.wtTx : null;
-wtPeer.set(uid, { on, inn: !!(pd && pd.wtIn && mine) });
-const seen = wtTxSeen.get(uid);
-if (tx) wtTxSeen.set(uid, { mid: tx, at: Date.now(), end: 0 }); else if (seen && !seen.end) seen.end = Date.now();
-const was = wtCalls.has(uid), ring = on && presence(uid).on && wt.open !== uid;
-if (ring) wtCalls.set(uid, wtMs(pd.wtAt) || Date.now()); else wtCalls.delete(uid);
-if (ring && !was) {
-const at = wtCalls.get(uid);
-if (Date.now() - at < 120000) window.OSNotify?.push({ icon: '📻', label: 'Walkie talkie', title: wtName(uid), body: "I'm ready to talk in walkie talkie", key: 'wt:' + uid + ':' + Math.floor(at / 1000), onTap: () => { openConversation(uid); setTimeout(() => wtOpen(uid), 250); } });
-}
-wtRerender(); wtRefreshPeer(); wtDisp();
-}
-
-/* ---- watch the messages of a chat: the ones I receive (play) and the ones I sent (history) ---- */
-function wtMetaWatch(uid) {
-if (wtWatch.has(uid) || !state.uid) return;
-const cid = chatId(state.uid, uid); let first = true;
-wtWatch.set(uid, true);
-try {
-wtWatch.set(uid, onSnapshot(collection(D(), 'chats', cid, 'walkieFrom', uid, 'm'), (sn) => {
-const mm = wtMeta.get(uid) || new Map(); wtMeta.set(uid, mm);
-sn.docChanges().forEach((c) => { if (c.type === 'removed') mm.delete(c.doc.id); else { mm.set(c.doc.id, { mid: c.doc.id, ...c.doc.data({ serverTimestamps: 'estimate' }) }); const s = wtTxSeen.get(uid); if (s && s.mid === c.doc.id) wtTxSeen.delete(uid); } });
-wtPending(uid).forEach((m) => { if (!first && !wtNotified.has(m.mid) && wt.open !== uid && !(wt.on && wt.peer === uid)) window.OSNotify?.push({ icon: '📻', label: 'Walkie talkie', title: wtName(uid), body: 'Sent you a walkie talkie msg', key: 'wt:' + uid + ':m' + m.mid, onTap: () => { openConversation(uid); setTimeout(() => wtOpen(uid), 250); } }); wtNotified.add(m.mid); });
-first = false; wtSweep();
-if (wt.on && wt.peer === uid) wtPump();
-wtRerender(); wtDisp();
-}, () => {}));
-wtWatch.set(uid + '~me', onSnapshot(collection(D(), 'chats', cid, 'walkieFrom', state.uid, 'm'), (sn) => {
-const mm = wtMy.get(uid) || new Map(); wtMy.set(uid, mm);
-sn.docChanges().forEach((c) => { if (c.type === 'removed') mm.delete(c.doc.id); else mm.set(c.doc.id, { mid: c.doc.id, ...c.doc.data({ serverTimestamps: 'estimate' }) }); });
-wtRenderHist();
-}, () => {}));
-} catch { wtWatch.delete(uid); }
-}
-
-/* ---- deleting heard messages 15 minutes after they were played (history disappears with them) ---- */
-function wtDeleteMsg(uid, m) {
-if (wtDel.has(m.mid)) return; wtDel.add(m.mid); const cid = chatId(state.uid, uid);
-for (let i = 0; i < (m.n || 0); i++) deleteDoc(doc(D(), 'chats', cid, 'walkieFrom', uid, 'c', m.mid + '_' + i)).catch(() => {});
-deleteDoc(doc(D(), 'chats', cid, 'walkieFrom', uid, 'm', m.mid)).catch(() => {});
-}
-function wtSweep() { const now = Date.now(); wtMeta.forEach((mm, uid) => mm.forEach((m) => { const p = wtMs(m.playedAt); if (p && now - p >= WT_KEEP) wtDeleteMsg(uid, m); })); }
-setInterval(wtSweep, 60000);
-async function wtMarkPlayed(uid, m) {
-const at = Date.now(); m.playedAt = { toMillis: () => at };
-try { await updateDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', uid, 'm', m.mid), { playedAt: serverTimestamp() }); } catch {}
-setTimeout(wtSweep, WT_KEEP + 2000); wtRerender(); wtDisp();
-}
-
-/* ---- premium sounds ---- */
-function wtAC() {
-if (!wt.ctx) wt.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-if (wt.ctx.state === 'suspended') wt.ctx.resume().catch(() => {});
-return wt.ctx;
-}
-function wtVerb() {
-if (wt.verb) return wt.verb; const c = wtAC(), len = Math.floor(c.sampleRate * 1.4), b = c.createBuffer(2, len, c.sampleRate);
-for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
-const cv = c.createConvolver(); cv.buffer = b; const g = c.createGain(); g.gain.value = 0.55; cv.connect(g); g.connect(c.destination); wt.verb = cv; return cv;
-}
-function wtNote(f, t, d, v) {
-const c = wt.ctx, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
-o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 2; g2.gain.value = 0.16;
-g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-o.connect(g); o2.connect(g2); g2.connect(g); g.connect(c.destination); g.connect(wtVerb()); o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05);
-}
-function wtThunk(t, v) { const c = wt.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.14); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.2); }
-function wtSoftClick(t) { const c = wt.ctx, n = Math.floor(c.sampleRate * 0.02), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800; const g = c.createGain(); g.gain.value = 0.35; s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); }
-function wtSweepSound(t, from, to, d, v) { const c = wt.ctx, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); }
-function wtEngineSound(on) {
-const c = wtAC(), t = c.currentTime;
-if (on) {
-wtThunk(t, 0.5); wtSoftClick(t + 0.03); wtSoftClick(t + 0.08); wtSweepSound(t + 0.08, 380, 2600, 0.6, 0.1);
-[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => wtNote(f, t + 0.22 + i * 0.1, 1.15, 0.2));
-wtNote(130.81, t + 0.2, 1.3, 0.16); wtNote(196, t + 0.2, 1.3, 0.1);
-} else {
-wtThunk(t, 0.32); wtSweepSound(t, 2200, 360, 0.5, 0.07);
-[783.99, 587.33, 392].forEach((f, i) => wtNote(f, t + 0.05 + i * 0.11, 0.8, 0.15));
-}
-}
-const wtPipOn = () => { const c = wtAC(); wtNote(1760, c.currentTime, 0.12, 0.09); };
-const wtPipOff = () => { const c = wtAC(), t = c.currentTime; wtNote(1175, t, 0.1, 0.09); wtNote(880, t + 0.08, 0.14, 0.08); };
-
-/* ---- microphone ---- */
-function wtRadio() {
-if (wt.rf) return wt.rf; const c = wtAC();
-const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 240;
-const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
-const g = c.createGain(); g.gain.value = 1.45; hp.connect(lp); lp.connect(g); g.connect(c.destination); wt.rf = hp; return hp;
-}
-async function wtMicOpen() {
-if (wt.stream) return true;
-try { wt.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch { return false; }
-const c = wtAC(); wt.src = c.createMediaStreamSource(wt.stream); wt.cr = c.sampleRate; wt.acc = wt.cnt = wt.pos = 0; wt.out = [];
-const mute = c.createGain(); mute.gain.value = 0; mute.connect(c.destination); wt.mute = mute;
-try {
-if (!c.audioWorklet) throw 0;
-if (!wt.wl) {
-const code = "class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0}process(i){const x=i[0]&&i[0][0];if(x){for(let k=0;k<x.length;k++){this.b[this.n++]=x[k];if(this.n===1024){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}registerProcessor('wt-cap',P)";
-await c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); wt.wl = true;
-}
-const node = new AudioWorkletNode(c, 'wt-cap'); node.port.onmessage = (e) => wtFeed(e.data); wt.src.connect(node); node.connect(mute); wt.node = node;
-} catch {
-const sp = c.createScriptProcessor(2048, 1, 1); sp.onaudioprocess = (e) => wtFeed(new Float32Array(e.inputBuffer.getChannelData(0))); wt.src.connect(sp); sp.connect(mute); wt.node = sp;
-}
-return true;
-}
-function wtMicClose() {
-try { if (wt.node) wt.node.onaudioprocess = null; wt.node?.disconnect(); wt.src?.disconnect(); wt.mute?.disconnect(); } catch {}
-try { wt.stream?.getTracks().forEach((t) => t.stop()); } catch {}
-wt.node = wt.src = wt.mute = wt.stream = null; wt.lvl = 0;
-}
-
-/* ---- SEND (quality follows your internet) ---- */
-function wtPickQ() {
-let q = 1; const n = navigator.connection;
-if (n) { const t = n.effectiveType; if (t === 'slow-2g' || t === '2g') q = 0; else if (t === '3g') q = 1; else if (t === '4g' || n.downlink >= 5) q = 2; if (n.saveData) q = 0; }
-if (wt.latN >= 2) { if (wt.fail > 0 || wt.lat > 1500) q = 0; else if (wt.lat > 700) q = Math.min(q, 1); else if (wt.lat < 380) q = Math.max(q, 2); }
-return q;
-}
-function wtFeed(f) {
-let s = 0; for (let i = 0; i < f.length; i += 4) s += f[i] * f[i]; wt.lvl = Math.sqrt(s / Math.ceil(f.length / 4));
-if (!wt.tx) return;
-for (let i = 0; i < f.length; i++) {
-wt.acc += f[i]; wt.cnt++; wt.pos++;
-if (wt.pos >= wt.ratio) { wt.out.push(wt.acc / wt.cnt); wt.acc = 0; wt.cnt = 0; wt.pos -= wt.ratio; if (wt.out.length >= wt.chN) wtSend(wt.out.splice(0, wt.chN)); }
-}
-}
-function wtSend(arr) {
-const uid = wt.open, mid = wt.mid, q = wt.q, i = wt.ci++; wt.samples += arr.length;
-const p = (async () => {
-try {
-const n = arr.length; let u8;
-if (WT_Q[q].b === 1) { u8 = new Uint8Array(n); for (let k = 0; k < n; k++) u8[k] = mulawEnc((Math.tanh(arr[k] * 1.25) * 32767) | 0); }
-else { const i16 = new Int16Array(n); for (let k = 0; k < n; k++) i16[k] = (Math.tanh(arr[k] * 1.25) * 32767) | 0; u8 = new Uint8Array(i16.buffer); }
-const e = await encBytes(await sharedKey(uid), u8), t0 = performance.now();
-const ok = await wtRace(setDoc(doc(D(), 'chats', chatId(state.uid, uid), 'walkieFrom', state.uid, 'c', mid + '_' + i), { from: state.uid, mid, i, q, iv: e.iv, d: e.ct }).then(() => true), 12000);
-const dt = performance.now() - t0;
-if (ok) { wt.lat = wt.latN ? wt.lat * 0.6 + dt * 0.4 : dt; wt.latN++; if (wt.fail > 0) wt.fail--; } else wt.fail++;
-return ok;
-} catch { wt.fail++; return false; }
-})();
-wt.wr.push(p);
-}
-function wtTxState(s, ms) { wt.txState = s; clearTimeout(wt.txClr); if (ms) { const me = wt.tok; wt.txClr = setTimeout(() => { if (wt.tok === me && wt.txState === s) wt.txState = ''; }, ms); } }
-function wtDropChunks(uid, mid, n) { const cid = chatId(state.uid, uid); for (let i = 0; i < n; i++) deleteDoc(doc(D(), 'chats', cid, 'walkieFrom', state.uid, 'c', mid + '_' + i)).catch(() => {}); }
-async function wtFinish(g) {
-let ok = false;
-try {
-const res = await Promise.all(g.wr);
-if (res.every(Boolean)) ok = await wtRace(setDoc(doc(D(), 'chats', chatId(state.uid, g.uid), 'walkieFrom', state.uid, 'm', g.mid), { from: state.uid, to: g.uid, n: g.n, q: g.q, online: g.online, at: serverTimestamp() }).then(() => true), 12000);
-} catch {}
-if (!ok) { wtDropChunks(g.uid, g.mid, g.n); wtFailed.push({ uid: g.uid, at: Date.now() }); wtRenderHist(); }
-if (wt.tok === g.tok) wtTxState(ok ? 'done' : 'fail', ok ? 3000 : 5000);
-}
-function wtTalk(on) {
-const ui = $('wtUI');
-if (on) {
-if (wt.tx || !wt.on || !wt.open) return;
-wtStopAudio();
-wt.q = wtPickQ(); const sp = WT_Q[wt.q]; wt.rate = sp.r; wt.ratio = wt.cr / sp.r; wt.chN = Math.round(sp.r * WT_CHS);
-wt.txOnline = !!presence(wt.open).on;
-wt.mid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); wt.ci = 0; wt.wr = []; wt.samples = 0; wt.acc = wt.cnt = wt.pos = 0; wt.out = []; wt.tx = true; wt.tok++;
-wtTxState('listening'); wtSet({ wtTx: wt.mid, wtTo: wt.open, wtIn: true });
-ui.classList.add('tx'); $('wtMic').classList.add('down'); $('wtPtt').classList.add('down'); navigator.vibrate?.(14); wtPipOn();
-} else {
-if (!wt.tx) return; wt.tx = false;
-const g = { uid: wt.open, mid: wt.mid, tok: wt.tok, q: wt.q, online: wt.txOnline, wr: wt.wr };
-if (wt.out.length > 200) wtSend(wt.out.splice(0)); wt.out = []; g.n = wt.ci;
-ui.classList.remove('tx'); $('wtMic').classList.remove('down'); $('wtPtt').classList.remove('down'); wtSet({ wtTx: null }); wtPipOff();
-if (!g.n || wt.samples < wt.rate * 0.25) { if (g.n) wtDropChunks(g.uid, g.mid, g.n); wtTxState('short', 2200); return; }
-wtTxState('sending'); wtFinish(g);
-}
-}
-
-/* ---- RECEIVE: download the whole message, join it, play it as ONE smooth piece ---- */
-function wtDecode(u8, q) {
-const sp = WT_Q[q] || WT_Q[1]; let f;
-if (sp.b === 1) { f = new Float32Array(u8.length); for (let i = 0; i < u8.length; i++) f[i] = mulawDec(u8[i]) / 32768; }
-else { const i16 = new Int16Array(u8.slice(0, u8.length & ~1).buffer); f = new Float32Array(i16.length); for (let i = 0; i < i16.length; i++) f[i] = i16[i] / 32768; }
-if (sp.r === 8000) { const o = new Float32Array(f.length * 2); for (let i = 0; i < f.length; i++) { o[2 * i] = f[i]; o[2 * i + 1] = i + 1 < f.length ? (f[i] + f[i + 1]) / 2 : f[i]; } return o; }
-return f;
-}
-function wtPlayBuffer(f) {
-const c = wtAC(), b = c.createBuffer(1, f.length, 16000), ch = b.getChannelData(0); ch.set(f);
-const fade = Math.min(192, f.length >> 1); for (let i = 0; i < fade; i++) { const g = i / fade; ch[i] *= g; ch[f.length - 1 - i] *= g; }
-const s = c.createBufferSource(); s.buffer = b; s.connect(wtRadio()); const gen = wt.stopGen;
-return new Promise((res) => {
-s.onended = () => { const k = wt.srcs.indexOf(s); if (k >= 0) wt.srcs.splice(k, 1); wt.rxUntil = 0; res(gen === wt.stopGen); };
-wt.srcs.push(s); wt.rxUntil = Date.now() + b.duration * 1000 + 500; s.start(c.currentTime + 0.06);
-});
-}
-function wtStopAudio() { wt.stopGen++; wt.srcs.forEach((s) => { try { s.stop(); } catch {} }); wt.srcs = []; wt.rxUntil = 0; }
-async function wtPlayStored(uid, m, ready) {
-const cid = chatId(state.uid, uid), n = m.n, key = await sharedKey(uid), parts = new Array(n);
-let next = 0;
-const worker = async () => {
-while (next < n) {
-const i = next++; if (!wt.on || wt.peer !== uid) return;
-let d = null;
-for (let t = 0; t < 3 && !d; t++) { try { const s = await getDoc(doc(D(), 'chats', cid, 'walkieFrom', uid, 'c', m.mid + '_' + i)); if (s.exists()) d = s.data(); } catch {} if (!d) await wtSleep(350 * (t + 1)); }
-if (d) { try { parts[i] = wtDecode(new Uint8Array(await decBytes(key, d.iv, d.d)), d.q == null ? 1 : d.q); } catch {} }
-}
-};
-await Promise.all(Array.from({ length: Math.min(6, n) }, worker));
-if (!wt.on || wt.peer !== uid || wt.tx) return false;
-let total = 0; parts.forEach((p) => { if (p) total += p.length; });
-if (!total) return 'gone';
-const all = new Float32Array(total); let o = 0; parts.forEach((p) => { if (p) { all.set(p, o); o += p.length; } });
-ready && ready();
-return await wtPlayBuffer(all);
-}
-async function wtPump() {
-if (wt.pumping || !wt.on || !wt.peer) return; wt.pumping = true; const uid = wt.peer;
-try {
-while (wt.on && wt.peer === uid) {
-if (wt.tx || wt.srcs.length) { await wtSleep(250); continue; }
-const list = wtPending(uid); if (!list.length) break;
-const off = list.filter((m) => !m.online), on = list.filter((m) => m.online), part = off.length ? 'off' : 'on', arr = part === 'off' ? off : on;
-if (!wtBatch || wtBatch.part !== part || wtBatch.k >= wtBatch.N) wtBatch = { part, N: arr.length, k: 0 };
-const m = arr[0]; wtBatch.k++; wtNow = { uid, mid: m.mid, k: wtBatch.k, N: wtBatch.N, part, loading: true }; wtHandled.add(m.mid); wtDisp();
-let r = false; try { r = await wtPlayStored(uid, m, () => { if (wtNow) wtNow.loading = false; wtDisp(); }); } catch {}
-if (r) { await wtMarkPlayed(uid, m); wtFails.delete(m.mid); }
-else {
-wtHandled.delete(m.mid); const f = (wtFails.get(m.mid) || 0) + 1; wtFails.set(m.mid, f); wtBatch = null; wtNow = null;
-if (!wt.on || f >= 3) break;
-await wtSleep(600 * f); continue;
-}
-wtNow = null;
-}
-} finally { wt.pumping = false; wtNow = null; wtBatch = null; wtDisp(); }
-}
-
-/* ---- screen ---- */
-document.body.insertAdjacentHTML('beforeend', `<div id="wtUI" aria-hidden="true">
-<div class="wt-bg"></div>
-<header class="wt-top">
-<button id="wtBack" class="wt-ib" type="button" aria-label="Back">${IC.back(22)}</button>
-<button id="wtInfo" class="wt-ib" type="button" aria-label="How it works">i</button>
-<button id="wtHistBtn" class="wt-ib" type="button" aria-label="History"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg></button>
-<div class="wt-peer"><i id="wtDot" class="wt-dot off"></i><span><b id="wtName"></b><small id="wtSt">Offline</small></span></div>
-</header>
-<p class="wt-tip">Say <b>“over”</b> when you finish speaking.<br>When you get a command, end your reply with <b>“copy”</b> or <b>“roger”</b>.</p>
-<main class="wt-stage">
-<div class="wt-set" id="wtSet">
-<div class="wt-ant"><i></i></div>
-<button id="wtPtt" class="wt-ptt" type="button" tabindex="-1" aria-hidden="true"><span>PTT</span></button>
-<div class="wt-body">
-<div class="wt-brandrow"><span class="wt-led" id="wtLed"></span><span class="wt-brand">OUR SPACE</span><span class="wt-ch">CH 01</span></div>
-<div class="wt-grille" id="wtDisp" data-k=""><div class="wt-dl0" id="wtD0"></div><div class="wt-dl1" id="wtD1"></div><div class="wt-dl2" id="wtD2"></div></div>
-<div class="wt-lcd"><div class="wt-lcdt" id="wtLcd">ENGINE OFF</div><div class="wt-meter" id="wtMeter">${'<i></i>'.repeat(14)}</div><div class="wt-lcdb"><span id="wtTxL">TX</span><span id="wtRxL">RX</span></div></div>
-</div>
-<div class="wt-lever" id="wtLever" aria-label="Engine needle">
-<span class="wt-lt">ON</span>
-<div class="wt-track" id="wtTrack"><i class="wt-fill" id="wtFill"></i><div class="wt-knob" id="wtKnob"><b></b></div></div>
-<span class="wt-lb">OFF</span>
-</div>
-</div>
-<div class="wt-state"><span class="wt-chip c-on" id="wtChOn">▲ Pull up · ON</span><span class="wt-chip c-off act" id="wtChOff">▼ Pull down · OFF</span></div>
-</main>
-<p class="wt-hint" id="wtHint">Pull the needle up to start the engine</p>
-<button id="wtMic" class="wt-mic" type="button" aria-label="Hold to talk"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.500" width="6" height="12" rx="3"/><path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22"/></svg><small>Hold</small></button>
-<div class="wt-intro" id="wtIntro"><div class="wt-card"><div class="wt-card-ic">📻</div><h3>Walkie Talkie</h3>
-<ol><li><b>Pull the needle up</b> to start the engine.</li><li><b>Hold the mic</b> (bottom right) and talk — let go to send.</li><li>Finish with <b>“over”</b>. Answer a command with <b>“copy”</b> or <b>“roger”</b>.</li><li>Messages play one by one, even if your friend was offline.</li><li>The engine stays ON until you pull the needle <b>down</b>.</li></ol>
-<p>🔒 Your voice is end-to-end encrypted.</p><button id="wtGot" type="button">Got it</button></div></div>
-<div class="wt-intro" id="wtHist"><div class="wt-card wt-hcard"><h3>History</h3><p class="wt-hnote">Your sent messages. <span class="g">Green</span> = heard · <span class="r">Red</span> = not heard. Entries vanish when the message is deleted from storage.</p><div id="wtHistList" class="wt-hlist"></div><button id="wtHistClose" type="button">Close</button></div></div>
-</div>
-<div id="wtLeave" class="wt-leave" role="status"><span class="wt-leave-ic">📻</span><span class="wt-leave-tx"><b>Walkie talkie is still ON</b>If not using walkie talkie turn it off by pulling the needle down.</span><button id="wtLeaveOk" type="button">OK</button></div>`);
-const wtUI = $('wtUI'), wtKnob = $('wtKnob'), wtTrack = $('wtTrack'), wtFill = $('wtFill');
-let wtTravel = 120, wtDrag = null;
-const wtMeasure = () => { wtTravel = Math.max(40, wtTrack.clientHeight - wtKnob.offsetHeight); };
-function wtSetP(p, anim) { wt.p = p; wtKnob.style.transition = anim ? 'transform .4s cubic-bezier(.3,1.6,.5,1)' : 'none'; wtKnob.style.transform = `translateY(${(1 - p) * wtTravel}px)`; wtFill.style.height = Math.max(0, Math.min(1, p)) * 100 + '%'; }
-function wtApplyState() {
-wtUI.classList.toggle('on', wt.on);
-$('wtChOn').classList.toggle('act', wt.on); $('wtChOff').classList.toggle('act', !wt.on);
-$('wtHint').textContent = wt.on ? 'Hold the mic to talk · release to send' : 'Pull the needle up to start the engine';
-$('wtMic').classList.toggle('dis', !wt.on);
-}
-function wtRefreshPeer() {
-if (!wt.open) return; const uid = wt.open, pr = presence(uid), pd = wtPeer.get(uid) || {};
-$('wtDot').className = 'wt-dot ' + (pr.on ? 'on' : 'off'); $('wtName').textContent = displayName(uid);
-$('wtSt').textContent = !pr.on ? 'Offline' : pd.inn ? (pd.on ? 'Online · radio ON' : 'Online · in walkie talkie') : 'Online';
-}
-
-/* the black display: tag · main line · small line */
-const WT_TAG = { on: 'Sent while online', off: 'Sent while you were offline' };
-function wtDispText() {
-const uid = wt.open; if (!uid) return ['', '', '', ''];
-if (wt.txState === 'listening') return ['', 'Listening…', '', 'listen'];
-if (wt.txState === 'sending') return ['', 'Sending…', 'keep the radio open', 'send'];
-if (wt.txState === 'done') return ['', 'Transmitted ✓', wt.txOnline ? 'delivered — they are online' : "they're offline — they'll hear it later", 'done'];
-if (wt.txState === 'fail') return ['', "Couldn't transmit", 'check your internet and try again', 'fail'];
-if (wt.txState === 'short') return ['', 'Hold the mic to talk', 'press and keep holding', 'send'];
-if (wtTxActive(uid)) return ['', wtName(uid), 'is transmitting msg to you, hold on…', 'tx'];
-if (wtNow && wtNow.uid === uid) return [WT_TAG[wtNow.part], 'Msg ' + wtNow.k + (wtNow.loading ? ' loading…' : ' playing…'), (wtNow.N > 1 ? 'of ' + wtNow.N + ' · ' : '') + 'from ' + wtName(uid), 'play-' + wtNow.part];
-const list = wtPending(uid);
-if (list.length) {
-const on = list.filter((m) => m.online).length, off = list.length - on, bits = [];
-if (on) bits.push(on + ' sent while online'); if (off) bits.push(off + ' sent while you were offline');
-return [wt.on ? '' : 'pull the needle up to listen', list.length + (list.length > 1 ? ' msgs' : ' msg') + ' received', bits.join(' · '), 'recv'];
-}
-return ['', '', '', ''];
-}
-function wtDisp() {
-const el = $('wtDisp'); if (!el) return; const [t, a, b, k] = wtDispText();
-const d0 = $('wtD0'), d1 = $('wtD1'), d2 = $('wtD2');
-if (el.dataset.k !== k || d0.textContent !== t || d1.textContent !== a || d2.textContent !== b) {
-d0.textContent = t; d1.textContent = a; d2.textContent = b; el.dataset.k = k; d1.classList.toggle('u', k === 'tx');
-el.classList.remove('pop'); void el.offsetWidth; if (k) el.classList.add('pop');
-}
-}
-
-/* ---- history ---- */
-function wtFmt(ms) { const d = new Date(ms), t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ', ' + t; }
-function wtRenderHist() {
-const box = $('wtHistList'); if (!box || !wt.open || !$('wtHist').classList.contains('show')) return;
-const rows = [], mm = wtMy.get(wt.open);
-if (mm) mm.forEach((m) => rows.push({ at: wtMs(m.at) || Date.now(), heard: wtMs(m.playedAt), n: m.n || 0, online: !!m.online }));
-wtFailed.filter((f) => f.uid === wt.open).forEach((f) => rows.push({ at: f.at, fail: true }));
-rows.sort((a, b) => b.at - a.at);
-box.innerHTML = rows.length ? rows.map((r) => {
-if (r.fail) return `<div class="wt-h no"><i></i><div><b>Couldn't transmit</b><small>${esc(wtFmt(r.at))}</small></div></div>`;
-const sec = Math.max(1, Math.round(r.n * WT_CHS));
-return `<div class="wt-h ${r.heard ? 'ok' : 'no'}"><i></i><div><b>${r.heard ? 'Transmitted · heard at ' + esc(wtFmt(r.heard)) : 'Transmitted · not heard yet'}</b><small>${esc(wtFmt(r.at))} · ${sec}s · ${r.online ? 'sent while they were online' : 'sent while they were offline'}</small></div></div>`;
-}).join('') : '<p class="wt-hempty">No messages yet. Hold the mic and talk — your messages will show up here.</p>';
-}
-
-async function wtLever(on) {
-if (on === wt.on || !wt.open) return;
-if (on) {
-wtAC();
-if (!(await wtMicOpen())) { wtSetP(0, true); toast('Allow the microphone to use walkie talkie', 'error'); return; }
-wt.on = true; wt.peer = wt.open; wtApplyState(); wtSetP(1, true);
-wtUI.classList.remove('boot'); void wtUI.offsetWidth; wtUI.classList.add('boot'); setTimeout(() => wtUI.classList.remove('boot'), 1500);
-wtEngineSound(true); navigator.vibrate?.([30, 40, 30, 40, 90]);
-wtSet({ wtOn: true, wtTo: wt.peer, wtIn: true, wtAt: serverTimestamp() }); wakeOn();
-wtPump();
-} else {
-wtTalk(false); wt.on = false; wtApplyState(); wtSetP(0, true); wtEngineSound(false); navigator.vibrate?.(30);
-wtStopAudio(); wtNow = null; wtBatch = null;
-wtSet({ wtOn: false }); wtMicClose(); wakeOff(); wt.peer = null; wtDisp();
-}
-}
-$('wtLever').addEventListener('pointerdown', (e) => {
-if (!wt.open) return; e.preventDefault(); wtAC(); wtMeasure(); wtDrag = { y: e.clientY, p0: wt.on ? 1 : 0, raw: wt.on ? 1 : 0, step: -1 };
-$('wtLever').setPointerCapture?.(e.pointerId); wtUI.classList.add('pulling');
-});
-$('wtLever').addEventListener('pointermove', (e) => {
-if (!wtDrag) return; const raw = wtDrag.p0 - (e.clientY - wtDrag.y) / wtTravel; wtDrag.raw = raw;
-wtSetP(raw < 0 ? raw * 0.25 : raw > 1 ? 1 + (raw - 1) * 0.25 : raw, false);
-const st = Math.round(Math.max(0, Math.min(1, raw)) * 10); if (st !== wtDrag.step) { wtDrag.step = st; navigator.vibrate?.(6); }
-});
-const wtRelease = () => {
-if (!wtDrag) return; const d = wtDrag; wtDrag = null; wtUI.classList.remove('pulling');
-const want = !wt.on && d.raw > 0.72 ? true : wt.on && d.raw < 0.28 ? false : wt.on;
-if (want !== wt.on) wtLever(want); else wtSetP(wt.on ? 1 : 0, true);
-};
-['pointerup', 'pointercancel'].forEach((n) => $('wtLever').addEventListener(n, wtRelease));
-const wtMic = $('wtMic');
-wtMic.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!wt.on) { toast('Pull the needle up first', 'info'); navigator.vibrate?.(20); wtUI.classList.remove('nudge'); void wtUI.offsetWidth; wtUI.classList.add('nudge'); return; } wtMic.setPointerCapture?.(e.pointerId); wtTalk(true); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => wtMic.addEventListener(n, () => wtTalk(false)));
-wtMic.addEventListener('contextmenu', (e) => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) wtTalk(false); });
-
-setInterval(() => {
-if (!wt.open || document.hidden) return;
-const rx = Date.now() < wt.rxUntil;
-wtUI.classList.toggle('rx', rx && !wt.tx);
-const t = wt.tx ? 'TRANSMITTING' : rx ? 'RECEIVING' : wt.on ? 'READY' : 'ENGINE OFF'; const lc = $('wtLcd'); if (lc.textContent !== t) lc.textContent = t;
-const bars = $('wtMeter').children, lv = wt.tx ? Math.min(1, wt.lvl * 7) : rx ? 0.35 + Math.random() * 0.65 : 0;
-for (let i = 0; i < bars.length; i++) bars[i].style.height = (lv > 0 ? Math.max(12, Math.min(100, lv * 100 * (0.55 + 0.45 * Math.sin(i * 0.9 + Date.now() / 90)))) : 10) + '%';
-wtDisp();
-}, 100);
-
-/* open / leave — leaving does NOT turn the engine off */
-async function wtOpen(uid) {
-if (!uid) return toast('Open a chat first', 'info');
-if (wt.open) return;
-if (wt.on && wt.peer && wt.peer !== uid) return toast('Your walkie talkie is ON with ' + displayName(wt.peer) + '. Open that chat and pull the needle down first.', 'info');
-wt.open = uid; wtUI.classList.add('active'); wtUI.setAttribute('aria-hidden', 'false'); $('wtLeave').classList.remove('show');
-requestAnimationFrame(() => { wtMeasure(); wtSetP(wt.on ? 1 : 0, false); wtApplyState(); });
-wtSet({ wtIn: true, wtTo: uid });
-wtMetaWatch(uid); wtPresence(uid, state.presence.get(uid)); wtRefreshPeer(); wtDisp();
-if (wt.on && !(await wtMicOpen())) toast('Allow the microphone to talk', 'error');
-let seen = false; try { seen = !!localStorage.getItem('os_wt_intro1'); } catch {}
-$('wtIntro').classList.toggle('show', !seen);
-}
-let wtLeaveT = 0;
-function wtLeave() {
-if (!wt.open) return; const uid = wt.open;
-wtTalk(false); wtMicClose(); wt.open = null;
-wtUI.classList.remove('active', 'tx', 'rx'); wtUI.setAttribute('aria-hidden', 'true'); $('wtIntro').classList.remove('show'); $('wtHist').classList.remove('show');
-wtSet({ wtIn: false });
-wtPresence(uid, state.presence.get(uid));
-if (wt.on) { const p = $('wtLeave'); p.classList.add('show'); clearTimeout(wtLeaveT); wtLeaveT = setTimeout(() => p.classList.remove('show'), 7000); }
-}
-$('wtBack').onclick = wtLeave;
-$('wtLeaveOk').onclick = () => $('wtLeave').classList.remove('show');
-$('wtInfo').onclick = () => $('wtIntro').classList.add('show');
-$('wtHistBtn').onclick = () => { $('wtHist').classList.add('show'); wtRenderHist(); };
-$('wtHistClose').onclick = () => $('wtHist').classList.remove('show');
-$('wtGot').onclick = () => { $('wtIntro').classList.remove('show'); try { localStorage.setItem('os_wt_intro1', '1'); } catch {} };
-$('cpWalkie').onclick = () => { if (!state.active) return toast('Open a chat first', 'info'); wtOpen(state.active); };
-window.OSBack?.add(wtUI, wtLeave);
-/* only closing the tab / browser switches the engine off by itself */
-const wtOff = () => { if (state.uid) wtSet({ wtOn: false, wtIn: false, wtTx: null }); };
-window.addEventListener('pagehide', wtOff); window.addEventListener('beforeunload', wtOff);
-onAuthStateChanged(O().auth, (u) => { if (u) setDoc(doc(D(), 'chatPresence', u.uid), { wtOn: false, wtIn: false, wtTx: null }, { merge: true }).catch(() => {}); });
-setInterval(() => { const b = $('cpWalkie'); if (!b) return; b.classList.toggle('ring', !!(state.active && wtCallActive(state.active))); b.classList.toggle('live', !!(wt.on && wt.peer && wt.peer === state.active)); }, 700);
 /* typing stays instant: the home screen underneath stops animating while a chat is open */
 new MutationObserver(() => document.body.classList.toggle('chat-open', app.classList.contains('active'))).observe(app, { attributes: true, attributeFilter: ['class'] });
 document.body.classList.toggle('chat-open', app.classList.contains('active'));
-window.__wt = { open: wtOpen, presence: wtPresence, callUid: wtCallUid, callActive: wtCallActive, lever: wtLever, talk: wtTalk, st: wt };
-})(); } catch (e) { console.error('walkie talkie failed to start', e); }
