@@ -1,5 +1,5 @@
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import { doc, setDoc, onSnapshot, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 const $ = (id) => document.getElementById(id);
 const O = () => window.OS;
 const LS = {
@@ -15,6 +15,7 @@ install: SV('<path d="M12 3.5v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>'),
 bell: SV('<path d="M6.2 9a5.8 5.8 0 0 1 11.6 0c0 6.2 2.7 7.6 2.7 7.6h-17s2.7-1.400 2.7-7.600M10.2 20a2 2 0 0 0 3.600 0"/>'),
 heart: SV('<path d="M12 20S3.500 14.800 3.500 9A4.600 4.600 0 0 1 12 6.600 4.600 4.600 0 0 1 20.500 9C20.500 14.800 12 20 12 20z"/>'),
 backup: SV('<path d="M4 7.500h16V11H4zM5.500 11v8.500h13V11M10 15h4"/>'),
+trophy: SV('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v1.500A3 3 0 0 0 8 10.500M16 6h3v1.500A3 3 0 0 1 16 10.500M12 13v4M8.500 20h7M10 17h4"/>'),
 phone: SV('<rect x="7" y="2.800" width="10" height="18.400" rx="2.400"/><path d="M11 18h2"/>'),
 };
 const ICONS = window.OSIcons;
@@ -108,6 +109,168 @@ if (!('Notification' in window)) return say('Notifications not supported here', 
 if (await Notification.requestPermission() === 'granted') { LS.set('notif', '1'); say('Reminders on 🔔', 'success'); checkReminders(); }
 else say('Notification permission denied', 'error');
 });
+/* =========================================================
+MILESTONES + BADGES
+- Tap the "days together" box on Home -> Milestones page (bar graph + 10 shining badges).
+- A badge unlocks on day 1, 3, 5, 7 … 19 after the person's first login and is kept once claimed.
+- Claimed badges are saved in Firestore (badges/{uid}) and appear after the person's name everywhere.
+- HOST_NAMES: the host never waits, every badge is claimable straight away.
+========================================================= */
+const HOST_NAMES = ['abhay', 'abhay1117'];
+const BDG = [
+{ id: 1, day: 1, name: 'First Spark', g: 'spark', c: ['#ffe0c2', '#9c5526', '#ffcf9f', '#c47838'] },
+{ id: 2, day: 3, name: 'Moonlight', g: 'moon', c: ['#ffffff', '#7f8aa0', '#eef2f9', '#aab4c6'] },
+{ id: 3, day: 5, name: 'Golden Star', g: 'star', c: ['#fff4c2', '#b9820f', '#ffe27a', '#e0a82e'] },
+{ id: 4, day: 7, name: 'Evergreen', g: 'leaf', c: ['#c9ffe6', '#0c7c55', '#6df0b8', '#16a874'] },
+{ id: 5, day: 9, name: 'Ocean Soul', g: 'drop', c: ['#d6e7ff', '#1f4fc0', '#7fb0ff', '#3a73e8'] },
+{ id: 6, day: 11, name: 'Ruby Heart', g: 'heart', c: ['#ffd6dc', '#a50f2b', '#ff7088', '#d81f43'] },
+{ id: 7, day: 13, name: 'Royal Amethyst', g: 'gem', c: ['#ecdcff', '#5f27b8', '#bd91ff', '#8447e0'] },
+{ id: 8, day: 15, name: 'Rose Bloom', g: 'flower', c: ['#ffe4f1', '#b8316f', '#ffa0cd', '#e0508f'] },
+{ id: 9, day: 17, name: 'Phoenix Flame', g: 'flame', c: ['#fff3b8', '#c93d08', '#ffb347', '#f0661a'] },
+{ id: 10, day: 19, name: 'Infinite Diamond', g: 'inf', c: ['#ffffff', '#6cc9ff', '#fff3ff', '#c3adff'] }
+];
+const BDG_MAX = 19;
+const GLYPH = {
+spark: '<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.500 12l7.300-2.200z"/>',
+moon: '<path d="M15.500 3.500a8.500 8.500 0 1 0 5 13.800A7.200 7.200 0 0 1 15.500 3.500z"/>',
+star: '<path d="M12 2.800l2.800 5.800 6.300.9-4.600 4.400 1.100 6.300L12 17.200l-5.600 3 1.100-6.300L2.900 9.500l6.300-.9z"/>',
+leaf: '<path d="M5.500 18.500C5.500 10 10.500 4.500 19 4.500c0 8.500-5 14-13.500 14z"/><path d="M5.500 18.500L14 10" fill="none"/>',
+drop: '<path d="M12 2.800c3.600 4.300 6.200 7.400 6.200 10.600a6.200 6.200 0 0 1-12.400 0c0-3.200 2.600-6.300 6.200-10.600z"/>',
+heart: '<path d="M12 20.500S3.800 15.600 3.800 9.800A4.500 4.500 0 0 1 12 7.300a4.500 4.500 0 0 1 8.200 2.500c0 5.800-8.200 10.700-8.200 10.700z"/>',
+gem: '<path d="M12 3l6.500 5.800L12 21 5.500 8.800z"/><path d="M5.500 8.800h13M9 8.800L12 21M15 8.800L12 21M9 8.800L12 3l3 5.800" fill="none"/>',
+flower: '<g><circle cx="12" cy="6.500" r="3.300"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(72 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(144 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(216 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(288 12 12)"/><circle cx="12" cy="12" r="2.800"/></g>',
+flame: '<path d="M12.200 2.500c.9 3.600 5.500 5.600 5.500 10.500a5.700 5.700 0 0 1-11.400 0c0-2.100 1-3.700 2.100-4.800.2 1.600 1 2.500 1.900 2.700C9.800 7.800 10.500 4.800 12.200 2.500z"/>',
+inf: '<path d="M7.200 16c-2.200 0-3.700-1.600-3.700-4s1.500-4 3.700-4c3.300 0 6.300 8 9.600 8 2.200 0 3.700-1.600 3.700-4s-1.500-4-3.700-4c-3.300 0-6.300 8-9.600 8z" fill="none" stroke="#fffaf0" stroke-width="2.200" stroke-linecap="round"/>'
+};
+let gseq = 0;
+function badgeSVG(b, size) {
+const k = 'bg' + (++gseq), c = b.c;
+return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${k}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient><radialGradient id="${k}f" cx=".35" cy=".3" r=".95"><stop offset="0" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></radialGradient></defs><circle cx="24" cy="24" r="22.500" fill="url(#${k}r)"/><circle cx="24" cy="24" r="19" fill="url(#${k}f)" stroke="rgba(255,255,255,.55)" stroke-width="1"/><circle cx="24" cy="24" r="22.500" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".8"/><g transform="translate(12 12)" fill="#fffaf0" stroke="rgba(60,30,0,.35)" stroke-width=".6" stroke-linejoin="round">${GLYPH[b.g]}</g><path d="M9.500 15A16 16 0 0 1 24 5.500" stroke="rgba(255,255,255,.75)" stroke-width="1.600" fill="none" stroke-linecap="round"/></svg>`;
+}
+const bdgKey = (n) => String(n || '').trim().toLowerCase().replace(/^@/, '');
+const bdgEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const OSB = window.OSBadges = {
+byName: new Map(), me: null, pending: new Set(), uid: null, db: null,
+/* the little claimed badges that sit after a name (top 3, "+n" for the rest) */
+html(name) {
+const d = this.byName.get(bdgKey(name)); if (!d || !d.claimed.length) return '';
+const ids = [...d.claimed].sort((a, b) => b - a), show = ids.slice(0, 3).sort((a, b) => a - b);
+return `<span class="bdg-row" title="${ids.length} badge${ids.length > 1 ? 's' : ''} claimed">${show.map((i) => `<span class="bdg-m">${badgeSVG(BDG[i - 1], 16)}</span>`).join('')}${ids.length > 3 ? `<em class="bdg-more">+${ids.length - 3}</em>` : ''}</span>`;
+},
+addName(n) { const k = bdgKey(n); if (!k) return; this.pending.add(k); if (this.uid) saveNames(); },
+isHost() { const names = new Set([...(this.me && this.me.names || []), ...this.pending]); return HOST_NAMES.some((h) => names.has(h)); }
+};
+async function saveNames() {
+try {
+const ref = doc(OSB.db, 'badges', OSB.uid);
+const names = new Set([...(OSB.me && OSB.me.names || []), ...OSB.pending]);
+if (OSB.me && (OSB.me.names || []).length === names.size) return;
+await setDoc(ref, { names: [...names] }, { merge: true });
+} catch {}
+}
+function bdgDays() {
+const f = OSB.me && OSB.me.first, today = new Date().setHours(0, 0, 0, 0);
+const real = f ? Math.floor((today - new Date(f + 'T00:00:00')) / 864e5) + 1 : 1;
+return OSB.isHost() ? Math.max(real, BDG_MAX) : Math.max(real, 1);
+}
+let bdgUnsub = null;
+function startBadges() {
+onAuthStateChanged(O().auth, async (u) => {
+if (bdgUnsub) { bdgUnsub(); bdgUnsub = null; }
+OSB.uid = u ? u.uid : null; OSB.db = O().db; OSB.me = null;
+if (!u) return;
+OSB.pending.add(bdgKey(O().name()));
+bdgUnsub = onSnapshot(collection(OSB.db, 'badges'), (s) => {
+OSB.byName.clear();
+s.forEach((d) => {
+const v = d.data(), rec = { claimed: (v.claimed || []).map(Number).filter((n) => n >= 1 && n <= BDG.length) };
+(v.names || []).forEach((n) => OSB.byName.set(bdgKey(n), rec));
+if (d.id === OSB.uid) OSB.me = { ...v, claimed: rec.claimed };
+});
+window.dispatchEvent(new Event('badges-updated')); msRefresh();
+}, () => {});
+try {
+const ref = doc(OSB.db, 'badges', u.uid), s = await getDoc(ref), v = s.exists() ? s.data() : {};
+const names = new Set([...(v.names || []), ...OSB.pending]), patch = { names: [...names], name: O().name() };
+if (!v.first) patch.first = O().today();
+await setDoc(ref, patch, { merge: true });
+} catch {}
+});
+}
+/* ---------- the Milestones page ---------- */
+let msEl = null, msBusy = false;
+function msBuild() {
+if (msEl) return msEl;
+msEl = document.createElement('div'); msEl.id = 'msPage'; msEl.className = 'story-bottom-sheet td-page ms-page'; msEl.setAttribute('aria-hidden', 'true');
+msEl.innerHTML = `<div class="td-bg"></div><header class="td-top"><button class="td-x" id="msClose" type="button" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="td-ttl">Milestones</div><span class="ms-spark" aria-hidden="true">✦</span></header>
+<div class="td-scroll ms-scroll"><section class="td-hero ms-hero"><div class="td-date">Our journey</div><div class="td-day" id="msDay">Day 1</div><div class="ms-sub" id="msSub"></div><div class="todo-progress-wrap"><div class="todo-progress-bar"><div id="msProg" class="todo-progress-fill"></div></div><span id="msProgT" class="todo-progress-text"></span></div></section>
+<section class="ms-chart"><div class="ms-chart-k">Days completed</div><div class="ms-bars" id="msBars"></div></section>
+<div class="ms-grid" id="msGrid"></div></div>`;
+document.body.appendChild(msEl);
+msEl.querySelector('#msClose').onclick = closeMilestones;
+msEl.querySelector('#msGrid').onclick = (e) => { const b = e.target.closest('[data-claim]'); if (b) openClaim(BDG[b.dataset.claim - 1], b.closest('.ms-card').querySelector('.ms-medal')); };
+window.OSBack?.add(msEl, closeMilestones);
+return msEl;
+}
+function msRefresh() {
+if (!msEl || !msEl.classList.contains('active')) return;
+const days = bdgDays(), claimed = new Set(OSB.me && OSB.me.claimed || []), host = OSB.isHost();
+const next = BDG.find((b) => days < b.day);
+msEl.querySelector('#msDay').textContent = 'Day ' + days;
+msEl.querySelector('#msSub').textContent = host ? 'Host pass ✦ every badge is unlocked for you' : next ? `${next.day - days} day${next.day - days > 1 ? 's' : ''} until “${next.name}”` : 'Every badge unlocked ✦';
+const pct = Math.min(100, Math.round(days / BDG_MAX * 100));
+msEl.querySelector('#msProg').style.width = pct + '%'; msEl.querySelector('#msProgT').textContent = `${claimed.size} of ${BDG.length} claimed`;
+const bars = msEl.querySelector('#msBars'), first = !bars.children.length;
+if (first) bars.innerHTML = BDG.map((b) => `<div class="ms-b" data-b="${b.id}"><span class="ms-bi">${badgeSVG(b, 22)}</span><div class="ms-col" style="--p:${(b.day / BDG_MAX).toFixed(3)}"><i class="ms-fill" style="height:0"></i></div><span class="ms-bd">${b.day}</span></div>`).join('');
+bars.querySelectorAll('.ms-b').forEach((el, i) => {
+const b = BDG[i], f = Math.max(0, Math.min(1, days / b.day));
+el.classList.toggle('done', claimed.has(b.id)); el.classList.toggle('ready', days >= b.day && !claimed.has(b.id));
+const fill = el.querySelector('.ms-fill'); const set = () => { fill.style.height = (f * 100) + '%'; };
+if (first) setTimeout(set, 120 + i * 90); else set();
+});
+msEl.querySelector('#msGrid').innerHTML = BDG.map((b) => {
+const open = days >= b.day, got = claimed.has(b.id);
+return `<article class="ms-card${got ? ' got' : open ? ' ready' : ' lock'}"><span class="ms-medal">${badgeSVG(b, 84)}</span><b class="ms-name">${bdgEsc(b.name)}</b><i class="ms-when">Day ${b.day}</i>${got ? '<span class="ms-tag">Claimed ✓</span>' : open ? `<button class="ms-claim" type="button" data-claim="${b.id}">Claim</button>` : `<span class="ms-tag lock">Unlocks on day ${b.day}</span>`}</article>`;
+}).join('');
+}
+function openMilestones() {
+msBuild();
+msEl.classList.add('active'); msEl.setAttribute('aria-hidden', 'false');
+msEl.querySelector('#msBars').innerHTML = ''; msRefresh();
+}
+function closeMilestones() { if (!msEl) return; msEl.classList.remove('active'); msEl.setAttribute('aria-hidden', 'true'); }
+window.OSOpenMilestones = openMilestones;
+/* ---------- claiming: the badge flies to the middle on a black screen, shines, tap it to claim ---------- */
+function openClaim(b, src) {
+if (msBusy || !b) return; msBusy = true;
+const ov = document.createElement('div'); ov.className = 'bcl';
+ov.innerHTML = `<div class="bcl-rays"></div><button class="bcl-badge" type="button" aria-label="Claim ${bdgEsc(b.name)}">${badgeSVG(b, 210)}</button><div class="bcl-name">${bdgEsc(b.name)}</div><div class="bcl-hint" id="bclHint">Tap on badge to claim</div>`;
+document.body.appendChild(ov);
+const bd = ov.querySelector('.bcl-badge'), hint = ov.querySelector('#bclHint');
+ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, fill: 'forwards' });
+let ready = false, done = false;
+requestAnimationFrame(() => {
+const r0 = src.getBoundingClientRect(), r1 = bd.getBoundingClientRect();
+const dx = r0.left + r0.width / 2 - (r1.left + r1.width / 2), dy = r0.top + r0.height / 2 - (r1.top + r1.height / 2), s = r0.width / r1.width;
+const a = bd.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'translate(0,0) scale(1.1)', offset: .72 }, { transform: 'translate(0,0) scale(1)' }], { duration: 950, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+a.onfinish = () => { ready = true; ov.classList.add('shine'); };
+});
+const close = (after) => { const x = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }); x.onfinish = () => { ov.remove(); msBusy = false; if (after) after(); }; };
+ov.onclick = (e) => { if (e.target === bd || bd.contains(e.target) || done) return; if (ready) close(); };
+bd.onclick = async () => {
+if (!ready || done) return; done = true;
+const ids = new Set(OSB.me && OSB.me.claimed || []); ids.add(b.id);
+const rec = { claimed: [...ids] }; OSB.me = { ...(OSB.me || {}), ...rec };
+(OSB.me.names || [...OSB.pending]).forEach((n) => OSB.byName.set(bdgKey(n), rec));
+window.dispatchEvent(new Event('badges-updated')); msRefresh();
+ov.classList.add('burst'); hint.textContent = 'Badge claimed ✨';
+bd.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
+for (let i = 0; i < 18; i++) { const p = document.createElement('i'); p.className = 'bcl-p'; const ang = (i / 18) * Math.PI * 2, d = 120 + Math.random() * 90; p.style.setProperty('--x', Math.cos(ang) * d + 'px'); p.style.setProperty('--y', Math.sin(ang) * d + 'px'); ov.appendChild(p); }
+try { await setDoc(doc(OSB.db, 'badges', OSB.uid), { claimed: [...ids], names: [...new Set([...(OSB.me.names || []), ...OSB.pending])] }, { merge: true }); } catch { say('Couldn’t save the badge, check your connection', 'error'); }
+setTimeout(() => close(), 1500);
+};
+}
+
 /* ---------- Anniversary ---------- */
 let annivDate = null;
 async function pickAnniv() {
@@ -118,14 +281,15 @@ try { await setDoc(doc(O().db, 'settings', 'couple'), { startDate: v }, { merge:
 catch { say("Couldn't save date", 'error'); }
 }
 addMenu('heart', 'Set our anniversary', pickAnniv);
+addMenu('trophy', 'Milestones & badges', () => openMilestones());
 function initAnniv() {
 const c = document.createElement('div');
-c.id = 'annivCard'; c.className = 'anniv-card'; c.onclick = pickAnniv;
+c.id = 'annivCard'; c.className = 'anniv-card'; c.onclick = () => (annivDate ? openMilestones() : pickAnniv());
 document.querySelector('.app-header').after(c);
 const draw = () => {
 if (!annivDate) { c.textContent = '💞 Tap to set the day we got together'; return; }
 const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(annivDate + 'T00:00:00')) / 864e5);
-c.innerHTML = `<span class="anniv-num">${Math.max(d, 0)}</span><span>days together 💞</span>`;
+c.innerHTML = `<span class="anniv-num">${Math.max(d, 0)}</span><span>days together 💞</span><span class="anniv-more">Milestones ›</span>`;
 };
 onSnapshot(doc(O().db, 'settings', 'couple'), (s) => { annivDate = s.data()?.startDate || null; draw(); }, () => draw());
 }
@@ -191,7 +355,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mn = { el: $('memNotes'), list: $('mnList'), scroll: $('mnScroll'), cache: new Map() };
 const secs = (m) => m.data.createdAt?.seconds ?? Date.now() / 1000;
 const sortedMemories = () => [...(O().memories() || [])].sort((a, b) => secs(b) - secs(a));
-const sigOf = ({ data: d }) => [d.text, d.mood, d.badge, !!d.pinned, !!d.photo, d.author, d.createdAt?.seconds || 0, d.editedAt?.seconds || 0].join('|');
+const sigOf = ({ data: d }) => [window.OSBadges && window.OSBadges.html(d.author).length, d.text, d.mood, d.badge, !!d.pinned, !!d.photo, d.author, d.createdAt?.seconds || 0, d.editedAt?.seconds || 0].join('|');
 const ACT = {
 pin: SV('<path d="M12 3.500l2.600 5.300 5.800.800-4.200 4.100 1 5.800L12 16.800 6.800 19.500l1-5.800L3.600 9.600l5.800-.8z"/>'),
 edit: SV('<path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/>'),
@@ -206,12 +370,12 @@ const { id, data } = item;
 const el = document.createElement('article');
 el.className = 'mc'; el.dataset.id = id; el.dataset.sig = sigOf(item);
 const d = data.createdAt ? new Date(data.createdAt.seconds * 1000) : new Date();
-el.innerHTML = '<i class="mc-shine"></i><div class="mc-top"><div class="mc-mood"></div><div class="mc-meta"><b class="mc-by"></b><span class="mc-time"></span></div><span class="mc-pin" aria-hidden="true"></span></div><div class="mc-photo"></div><p class="mc-text"></p><div class="mc-foot"><span class="mc-badge"></span><div class="mc-acts"></div></div>';
+el.innerHTML = '<i class="mc-shine"></i><div class="mc-top"><div class="mc-mood"></div><div class="mc-meta"><b class="mc-by"></b><span class="mc-time"></span></div><span class="mc-pin" aria-hidden="true"></span></div><div class="mc-photo"></div><p class="mc-text"></p><div class="mc-foot"><span class="bcl-badge"></span><div class="mc-acts"></div></div>';
 el.querySelector('.mc-mood').textContent = data.mood || '💖';
-el.querySelector('.mc-by').textContent = data.author || 'Someone';
+el.querySelector('.mc-by').innerHTML = bdgEsc(data.author || 'Someone') + (window.OSBadges ? window.OSBadges.html(data.author) : '');
 el.querySelector('.mc-time').textContent = d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (data.editedAt ? ' · edited' : '');
 el.querySelector('.mc-text').textContent = data.text || '';
-const bd = el.querySelector('.mc-badge'); if (data.badge) bd.textContent = data.badge; else bd.remove();
+const bd = el.querySelector('.bcl-badge'); if (data.badge) bd.textContent = data.badge; else bd.remove();
 if (typeof data.photo === 'string' && data.photo.startsWith('data:image/')) {
 const im = new Image(); im.src = data.photo; im.alt = ''; im.draggable = false; im.decoding = 'async'; el.querySelector('.mc-photo').appendChild(im); el.classList.add('has-photo');
 } else el.querySelector('.mc-photo').remove();
@@ -276,7 +440,7 @@ let started = false;
 onAuthStateChanged(O().auth, (u) => {
 if (!u || started) return;
 started = true;
-initAnniv(); initOnThisDay(); initPhoto();
+startBadges(); initAnniv(); initOnThisDay(); initPhoto();
 setTimeout(checkReminders, 4000);
 setInterval(checkReminders, 15 * 60 * 1000);
 document.addEventListener('visibilitychange', () => !document.hidden && checkReminders());
