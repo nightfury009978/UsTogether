@@ -159,9 +159,9 @@ if (!r.ok) continue;
 const a = document.createElement('a');
 a.href = name; a.download = name;
 document.body.appendChild(a); a.click(); a.remove();
-O().toast('Downloading the app…', 'success');
+O().toast('Download started — open the file and tap Install', 'success');
 return;
 } catch {}
 }
-O().toast('The app file (OurSpace.apk) hasn’t been added to the site yet', 'error');
+O().toast('The app isn’t available to download yet', 'error');
 });
