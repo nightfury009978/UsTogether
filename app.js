@@ -1,6 +1,12 @@
 // Register service worker (PWA)
 if ('serviceWorker' in navigator) {
-window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(async (reg) => {
+// periodic background sync (only where the installed app is allowed to use it)
+try { if ('periodicSync' in reg && (await navigator.permissions.query({ name: 'periodic-background-sync' })).state === 'granted') await reg.periodicSync.register('os-refresh', { minInterval: 12 * 60 * 60 * 1000 }); } catch {}
+// background sync: if the phone goes offline, ask to be woken up as soon as it is back
+window.addEventListener('offline', () => { try { reg.sync && reg.sync.register('os-sync'); } catch {} });
+}).catch(() => {}));
+navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'os-sync') window.dispatchEvent(new Event('online')); });
 }
 // (The old start splash was removed: login / sign-up now show as soon as Firebase answers.)
 let splashDone = true;
