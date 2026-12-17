@@ -518,8 +518,10 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 .ep-sub { display: none; gap: 10px; margin-top: 10px; } .ep-sub.open { display: grid; animation: epIn .22s ease both; }
 @keyframes epIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .ep-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border-radius: 16px; text-align: left; color: var(--text-primary); background: rgba(255,255,255,.04); border: 1px solid rgba(227,192,141,.3); }
-.ep-ic { font-size: 1.35rem; } .ep-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .ep-tx b { font-size: .96rem; } .ep-tx i { font-style: normal; font-size: .72rem; opacity: .62; }
-.ep-crown { font-size: 1.05rem; filter: drop-shadow(0 0 6px rgba(240,200,110,.85)); }
+.ep-ic { flex: none; width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; color: #2a1d12; background: linear-gradient(145deg, #f6e4bf, #c4955c 55%, #e6c690); box-shadow: 0 0 0 1px rgba(255,236,190,.5) inset, 0 4px 12px rgba(0,0,0,.35), 0 0 14px rgba(227,192,141,.28); }
+.ep-box .ep-ic { box-shadow: 0 0 0 1px rgba(255,236,190,.55) inset, 0 4px 12px rgba(0,0,0,.35), 0 0 18px rgba(227,192,141,.5); }
+.pk-ic { flex: none; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; color: #2a1d12; background: linear-gradient(145deg, #f6e4bf, #c4955c 55%, #e6c690); }
+.pk-ic svg { width: 19px; height: 19px; } .ep-tx { flex: 1; min-width: 0; display: grid; gap: 2px; } .ep-tx b { font-size: .96rem; } .ep-tx i { font-style: normal; font-size: .72rem; opacity: .62; }
 .pk-page { position: absolute; inset: 0; z-index: 120; display: flex; flex-direction: column; background: var(--bg-page); transform: translate3d(100%, 0, 0); visibility: hidden; transition: transform .28s cubic-bezier(.2,.9,.25,1), visibility 0s linear .28s; }
 .pk-page.on { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.9,.25,1), visibility 0s; }
 .pk-head { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 14px 10px; border-bottom: 1px solid var(--card-border); }
@@ -544,8 +546,6 @@ html body .chat-app .cp-who .pfp-sm .pxw { inset: 0; }
 .pk-list .pv-banner { height: auto; } .pk-cb .pv-pfpwrap { margin-top: -44px; width: 88px; height: 88px; } .pk-cb .pfp-ring.lg { width: 88px; height: 88px; }
 .pk-cb .pv-plate { margin-top: 12px; font-size: .82rem; padding: 5px 16px; }
 /* friend list rows follow the layout too */
-.fr-row .bn2 b2-fx, .fr-row .bn2 b2-sh, .fr-row .bn2 b2-gl, .fr-row .fr-sheen { display: none; }
-.fr-row .pxw, .fr-row .pxw i { animation: none; }
 .pfp-ring:has(.dpfp) { background: #1b1512; } .pfp-ring:has(.dpfp)::before { display: none; }
 .fr-row.lay { height: 108px; align-items: flex-end; padding-bottom: 10px; }
 .fr-row.lay .pfp-ring { width: 64px; height: 64px; }
@@ -1059,13 +1059,13 @@ if (!pubSigs) pubSigs = (await kvGet('pubsig:' + me)) || {};
 const p = state.profile, data = { bio: p.bio || '', pfp: safeImg(p.pfp) || '', bannerId: p.bannerId || '', pfpId: p.pfpId || '', comboId: p.comboId || '' };
 const sig = hashStr(JSON.stringify(data)), targets = [me, ...state.friends.map((f) => f.uid)];
 let changed = false;
-for (const t of targets) {
-if (!force && pubSigs[t] === sig) continue;
-let key; try { key = await sharedKey(t); } catch { continue; } // their profile isn't loaded yet: we try again when it is
+await Promise.all(targets.map(async (t) => {
+if (!force && pubSigs[t] === sig) return;
+let key; try { key = await sharedKey(t); } catch { return; } // their profile isn't loaded yet: we try again when it is
 const e = await encJSON(key, data);
 await setDoc(doc(D(), 'chatProfiles', me + '_' + t), { owner: me, viewer: t, iv: e.iv, ct: e.ct, at: serverTimestamp() });
 pubSigs[t] = sig; changed = true;
-}
+}));
 if (reqSeen.f && reqSeen.t) for (const t of Object.keys(pubSigs)) {
 if (t === me || targets.includes(t)) continue;
 try { await deleteDoc(doc(D(), 'chatProfiles', me + '_' + t)); } catch {}
@@ -1721,6 +1721,14 @@ if (f && confirm(`Remove ${nm}?`)) { try { await deleteDoc(doc(D(), 'chatRequest
 /* head of a profile (banner + round picture + name plate), exactly like the layouts */
 const profHead = (p, nm) => { const bo = bannerOf(p), tv = tvs(bo), L = layOf(p);
 return `<div class="pv-head"><div class="pv-banner bt-${bo[3]}${tv ? ' tx' : ''}${L ? ' lay' : ''}"${tv ? ` style="${tv}"` : ''}>${bannerEl(p, 'pv-bn')}<span class="fr-sheen"></span></div><div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg">${av(p, nm, 1)}</span></div>${plateEl(p, nm, tv)}</div></div>`; };
+const EPI = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+edit: EPI('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/><path d="M19.5 2.5v3M18 4h3"/>'),
+pf: EPI('<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="9.5" r="3.2"/><path d="M6 18.2c1.4-2.6 3.4-3.8 6-3.8s4.6 1.2 6 3.8"/>'),
+bn: EPI('<rect x="2.5" y="5" width="19" height="12" rx="3.5"/><path d="M5.5 14.5l3.8-3.8 3 3 3-4 3.2 4.8"/><path d="M8 20.5h8"/>'),
+cb: EPI('<rect x="2.5" y="3.5" width="19" height="10.5" rx="3.5"/><circle cx="8.5" cy="15.5" r="4" fill="#1a1512"/><path d="M15 17h5.5M15 14.5h3"/>'),
+cam: EPI('<path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.6"/>')
+};
 /* full-screen picker page: pick only one kind of thing, then press Save (nothing changes before that) */
 function closePicker() { const pg = $('pkPage'); if (pg && pg.__close) pg.__close(); }
 function openPicker(kind, onDone) {
@@ -1730,7 +1738,7 @@ if (!pg) { pg = document.createElement('div'); pg.id = 'pkPage'; pg.className = 
 const T = { pf: ['Select PFP', 'g3'], bn: ['Select banner', 'g1'], cb: ['Select combo', 'g1'] }[kind];
 const pend = { pf: q.pfpId || '', bn: bannerOf(q)[0], cb: q.comboId || '' };
 const orig = { ...pend }; let tok = 0;
-pg.innerHTML = `<div class="pk-head"><button class="pk-back" id="pkBack" aria-label="Back">‹</button><b>👑 ${T[0]}</b></div><div class="pk-body" id="pkBody"><div class="pk-list ${T[1]}" id="pkList"></div></div><div class="pk-foot"><button class="sh-btn primary" id="pkSave" disabled>Save</button></div>`;
+pg.innerHTML = `<div class="pk-head"><button class="pk-back" id="pkBack" aria-label="Back">‹</button><span class="pk-ic">${ICO[kind]}</span><b>${T[0]}</b></div><div class="pk-body" id="pkBody"><div class="pk-list ${T[1]}" id="pkList"></div></div><div class="pk-foot"><button class="sh-btn primary" id="pkSave" disabled>Save</button></div>`;
 const list = $('pkList');
 /* every tile is named by its design (Design 1, Design 2 …), never by a user name */
 const tile = {
@@ -1761,12 +1769,12 @@ function openMeSheet() {
 if (!state.profile) return;
 const q0 = state.profile;
 openSheet('My profile', `<div id="mpHead"></div>
-<button class="ep-box" id="epToggle" aria-expanded="false"><span class="ep-ic">✏️</span><b>Edit profile</b><em class="ep-chev">›</em></button>
+<button class="ep-box" id="epToggle" aria-expanded="false"><span class="ep-ic">${ICO.edit}</span><b>Edit profile</b><em class="ep-chev">›</em></button>
 <div class="ep-sub" id="epSub">
-<button class="ep-opt" data-pk="pf"><span class="ep-ic">🖼️</span><span class="ep-tx"><b>Select PFP</b><i>Round premium frames</i></span><span class="ep-crown">👑</span><em>›</em></button>
-<button class="ep-opt" data-pk="bn"><span class="ep-ic">🌄</span><span class="ep-tx"><b>Select banner</b><i>Framed premium banners</i></span><span class="ep-crown">👑</span><em>›</em></button>
-<button class="ep-opt" data-pk="cb"><span class="ep-ic">✨</span><span class="ep-tx"><b>Select combo</b><i>PFP + banner together</i></span><span class="ep-crown">👑</span><em>›</em></button>
-<button class="ep-opt" id="mpOwn"><span class="ep-ic">📷</span><span class="ep-tx"><b>Choose my own PFP</b><i>Upload a photo from your phone</i></span><em>›</em></button>
+<button class="ep-opt" data-pk="pf"><span class="ep-ic">${ICO.pf}</span><span class="ep-tx"><b>Select PFP</b><i>Round premium frames</i></span><em>›</em></button>
+<button class="ep-opt" data-pk="bn"><span class="ep-ic">${ICO.bn}</span><span class="ep-tx"><b>Select banner</b><i>Framed premium banners</i></span><em>›</em></button>
+<button class="ep-opt" data-pk="cb"><span class="ep-ic">${ICO.cb}</span><span class="ep-tx"><b>Select combo</b><i>PFP + banner together</i></span><em>›</em></button>
+<button class="ep-opt" id="mpOwn"><span class="ep-ic">${ICO.cam}</span><span class="ep-tx"><b>Choose my own PFP</b><i>Upload a photo from your phone</i></span><em>›</em></button>
 </div>
 <input id="mpPfpF" type="file" accept="image/*" hidden>
 <label class="sh-lab">Bio</label><textarea id="mpBio" maxlength="120" placeholder="Say something about you">${esc(q0.bio || '')}</textarea>
