@@ -99,7 +99,7 @@ if (LS.get('notifDay') === today) return;
 const due = O().todos().filter(({ data }) => !data.completed && data.dueDate && data.dueDate <= today);
 if (!due.length) return;
 LS.set('notifDay', today);
-const opts = { body: due.slice(0, 3).map(({ data }) => '• ' + data.task).join('\n'), icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'todo-due' };
+const opts = { body: due.slice(0, 3).map(({ data }) => '• ' + data.task).join('\n'), icon: 'icons/launchericon-192x192.png', badge: 'icons/launchericon-96x96.png', tag: 'todo-due' };
 const reg = await navigator.serviceWorker?.ready;
 reg ? reg.showNotification('Tasks due 📌', opts) : new Notification('Tasks due 📌', opts);
 }
@@ -280,7 +280,18 @@ initAnniv(); initOnThisDay(); initPhoto();
 setTimeout(checkReminders, 4000);
 setInterval(checkReminders, 15 * 60 * 1000);
 document.addEventListener('visibilitychange', () => !document.hidden && checkReminders());
-if (new URLSearchParams(location.search).get('open') === 'todo') setTimeout(() => O().openTodo?.(), 700);
+{
+const q = new URLSearchParams(location.search), open = q.get('open');
+const prefill = (t) => setTimeout(() => { const i = document.getElementById('todoInput'); if (i && t) { i.value = String(t).slice(0, 200); i.focus(); } }, 1100);
+if (open === 'todo' || open === 'note') setTimeout(() => O().openTodo?.(), 700);
+if (open === 'chats') setTimeout(() => document.getElementById('bnChat')?.click(), 900);
+if (q.get('share')) { const t = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join(' — '); if (t) { setTimeout(() => O().openTodo?.(), 700); prefill(t); } } // "Share to Our Space" from any app
+if (q.get('uri')) { const t = decodeURIComponent(q.get('uri')).replace(/^web\+ourspace:/i, ''); if (t) { setTimeout(() => O().openTodo?.(), 700); prefill(t); } } // web+ourspace: links
+if ('launchQueue' in window) launchQueue.setConsumer(async (p) => { // opening a .txt file with Our Space
+if (!p.files || !p.files.length) return;
+try { const t = (await (await p.files[0].getFile()).text()).trim().split('\n')[0]; if (t) { setTimeout(() => O().openTodo?.(), 700); prefill(t); } } catch {}
+});
+}
 });
 /* =========================================================
 SPECIAL DAYS + "OUR SPACE" WELCOME
