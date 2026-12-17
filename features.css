@@ -244,3 +244,63 @@ background: linear-gradient(135deg, #f6e1b4, #c89556); box-shadow: 0 4px 16px rg
 .th-ok { border: 0; color: #1b120c; background: linear-gradient(135deg, #f6e1b4, #c89556); }
 .th-no { color: #f08aa0; background: rgba(226,113,138,.12); border: 1px solid rgba(226,113,138,.5); }
 @media (prefers-reduced-motion: reduce) { .td-oval::before { animation: none; } }
+
+/* =========================================================
+   MILESTONES + BADGES
+   ========================================================= */
+.anniv-more { margin-left: 6px; padding: 3px 10px; border-radius: 999px; font: 600 .68rem 'Outfit', sans-serif; letter-spacing: .06em; color: #e9cd9f; background: rgba(227,192,141,.12); border: 1px solid rgba(227,192,141,.35); }
+/* small claimed badges that sit after a name */
+.bdg-row { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.bdg-m { position: relative; display: inline-block; line-height: 0; border-radius: 50%; filter: drop-shadow(0 0 3px rgba(240,200,110,.55)); }
+.bdg-m svg { display: block; }
+.bdg-more { font-style: normal; font: 700 .62rem 'Outfit', sans-serif; color: #e9cd9f; margin-left: 2px; }
+/* the page (same look as the To-Do page) */
+.ms-page { z-index: 485; }
+.ms-spark { width: 42px; text-align: center; font-size: 1.3rem; color: #e3c08d; text-shadow: 0 0 12px rgba(227,192,141,.7); }
+.ms-scroll { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); }
+.ms-hero { padding-left: 4px; padding-right: 4px; }
+.ms-sub { margin-top: 4px; font-size: .8rem; color: #cdb89a; }
+.ms-chart { position: relative; margin: 14px 0 6px; padding: 16px 12px 10px; border-radius: 22px; border: 1px solid rgba(227,192,141,.25); background: linear-gradient(180deg, rgba(227,192,141,.1), rgba(227,192,141,.02)); box-shadow: 0 10px 30px rgba(0,0,0,.35) inset; }
+.ms-chart-k { font-family: 'Cinzel', Georgia, serif; font-size: .66rem; letter-spacing: .26em; text-transform: uppercase; color: #b9a894; margin: 0 4px 10px; }
+.ms-bars { position: relative; display: flex; align-items: flex-end; gap: 5px; height: 196px; background: repeating-linear-gradient(to top, rgba(227,192,141,.1) 0 1px, transparent 1px 33px); }
+.ms-b { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.ms-bi { line-height: 0; opacity: .5; filter: grayscale(.85); transition: filter .4s, opacity .4s, transform .4s; }
+.ms-col { position: relative; width: 100%; height: calc(120px * var(--p)); min-height: 10px; border-radius: 8px 8px 3px 3px; overflow: hidden; background: rgba(255,255,255,.06); border: 1px solid rgba(227,192,141,.22); }
+.ms-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 6px 6px 0 0; background: linear-gradient(to top, #8a5a34, #d9a768 55%, #ffe9b8); box-shadow: 0 0 12px rgba(240,200,110,.55); transition: height 1.3s cubic-bezier(.2,.9,.25,1); }
+.ms-b.ready .ms-bi, .ms-b.done .ms-bi { opacity: 1; filter: none; }
+.ms-b.ready .ms-bi { animation: msBob 1.6s ease-in-out infinite; }
+.ms-b.done .ms-col { border-color: rgba(255,226,150,.8); box-shadow: 0 0 14px rgba(240,200,110,.5); }
+.ms-b.done .ms-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); background-size: 100% 260%; animation: msSweep 2.6s linear infinite; }
+.ms-bd { font: 700 .62rem 'Outfit', sans-serif; color: #b9a894; }
+@keyframes msBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes msSweep { from { background-position: 0 130%; } to { background-position: 0 -130%; } }
+.ms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.ms-card { position: relative; display: grid; justify-items: center; gap: 6px; padding: 16px 10px 14px; border-radius: 22px; text-align: center; border: 1px solid rgba(227,192,141,.22); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)); }
+.ms-medal { position: relative; display: inline-block; line-height: 0; border-radius: 50%; overflow: hidden; filter: drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
+.ms-card.lock .ms-medal { filter: grayscale(1) brightness(.5); opacity: .6; }
+.ms-card.ready, .ms-card.got { border-color: rgba(240,200,110,.6); box-shadow: 0 0 22px rgba(240,200,110,.18); }
+.ms-card.ready .ms-medal, .ms-card.got .ms-medal { filter: drop-shadow(0 0 16px rgba(240,200,110,.7)); }
+.ms-card.ready .ms-medal::after, .ms-card.got .ms-medal::after { content: ''; position: absolute; inset: -60%; background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.75) 50%, transparent 58%); animation: msShine 3.2s linear infinite; }
+@keyframes msShine { from { transform: translateX(-70%); } to { transform: translateX(70%); } }
+.ms-name { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.05rem; color: #f3e3c8; }
+.ms-when { font-style: normal; font: 600 .66rem 'Cinzel', Georgia, serif; letter-spacing: .2em; text-transform: uppercase; color: #b9a894; }
+.ms-claim { margin-top: 4px; padding: 9px 26px; border-radius: 999px; font: 700 .84rem 'Outfit', sans-serif; letter-spacing: .06em; color: #2a1d12; cursor: pointer; border: 0; background: linear-gradient(135deg, #ffe9b8, #d9a768 60%, #f2cf8f); box-shadow: 0 6px 18px rgba(217,167,104,.45); animation: msPulse 1.8s ease-in-out infinite; }
+@keyframes msPulse { 0%, 100% { box-shadow: 0 6px 18px rgba(217,167,104,.35); } 50% { box-shadow: 0 6px 26px rgba(255,226,150,.8); } }
+.ms-tag { margin-top: 4px; padding: 6px 12px; border-radius: 999px; font: 700 .7rem 'Outfit', sans-serif; letter-spacing: .04em; color: #e9cd9f; background: rgba(227,192,141,.12); border: 1px solid rgba(227,192,141,.4); }
+.ms-tag.lock { color: #8f8070; border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+/* claim screen */
+.bcl { position: fixed; inset: 0; z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #000; touch-action: none; }
+.bcl-rays { position: absolute; width: 150vmax; height: 150vmax; left: 50%; top: 50%; margin: -75vmax 0 0 -75vmax; opacity: 0; transition: opacity .8s ease; background: repeating-conic-gradient(from 0deg, rgba(255,226,150,.16) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 22%); mask: radial-gradient(circle, #000 0, transparent 22%); animation: bclSpin 22s linear infinite; }
+.bcl.shine .bcl-rays { opacity: 1; }
+@keyframes bclSpin { to { transform: rotate(360deg); } }
+.bcl-badge { position: relative; z-index: 2; padding: 0; border: 0; background: none; line-height: 0; border-radius: 50%; overflow: hidden; cursor: pointer; filter: drop-shadow(0 0 30px rgba(255,226,150,.5)); }
+.bcl.shine .bcl-badge { animation: bclFloat 2.4s ease-in-out infinite; filter: drop-shadow(0 0 46px rgba(255,226,150,.95)); }
+.bcl-badge::after { content: ''; position: absolute; inset: -60%; background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.85) 50%, transparent 58%); opacity: 0; }
+.bcl.shine .bcl-badge::after { opacity: 1; animation: msShine 2.4s linear infinite; }
+@keyframes bclFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.04); } }
+.bcl-name { position: relative; z-index: 2; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.7rem; color: #ffe9c8; opacity: 0; transition: opacity .6s ease .5s; }
+.bcl.shine .bcl-name, .bcl.shine .bcl-hint { opacity: 1; }
+.bcl-hint { position: relative; z-index: 2; font: 600 .74rem 'Cinzel', Georgia, serif; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: rgba(255,236,205,.8); opacity: 0; transition: opacity .6s ease .8s; }
+.bcl-p { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #ffe9b8; box-shadow: 0 0 12px #ffd680; z-index: 3; animation: bclP .9s ease-out forwards; }
+@keyframes bclP { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ms-claim, .bcl-badge, .ms-medal::after, .bcl-rays, .ms-b .ms-bi { animation: none !important; } }
