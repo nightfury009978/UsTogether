@@ -471,6 +471,7 @@ const chatId = (a, b) => [a, b].sort().join('_');
 (() => { if (document.getElementById('v15css')) return; const s = document.createElement('style'); s.id = 'v15css'; s.textContent = `
 /* smoother banners: each one gets its own compositing layer so the animations never flicker or tear */
 /* extra banner effect families (colours come from each picture) */
+.bn2.bt-none { background: #000; } .fr-row.bt-none, .pv-banner.bt-none { background-color: #050505; }
 .bt-ember { --b2c: rgba(255,150,70,.9); --b2g: rgba(255,110,40,.45); --b2s: rgba(255,200,140,.45); }
 .bt-ember b2-fx { background-image: radial-gradient(2px 2px at 12% 90%, #ffd9a0, transparent), radial-gradient(1.6px 1.6px at 30% 70%, #ffb866, transparent), radial-gradient(2.2px 2.2px at 52% 85%, #ffe3b8, transparent), radial-gradient(1.5px 1.5px at 71% 60%, #ff9a52, transparent), radial-gradient(1.8px 1.8px at 90% 80%, #ffd9a0, transparent); background-size: 160px 100px; animation: b2Up 4.5s linear infinite, b2Tw 1.4s ease-in-out infinite; }
 .bt-ember b2-gl { background: radial-gradient(95% 125% at 50% 125%, var(--b2g), transparent 62%); animation-duration: 2.2s; }
@@ -585,8 +586,9 @@ BANNERS = [...LEGACY_BANNERS, ...bn.map((b) => [b.id, b.name, b.src, b.fx, b.for
 }
 buildCatalog(DESIGNS_FALLBACK);
 (async () => { for (const u of ['banner-pfp/designs.json', 'banner-pfp/Designs.json', 'designs.json', 'Designs.json']) { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json(); if (j && j.designs && j.designs.length) { buildCatalog(j); try { renderAll(); } catch {} return; } } catch {} } })();
+const NONE_BANNER = ['none', 'Default', '', 'none'];
 const bannerOf = (p) => {
-const b = BANNERS.find((x) => x[0] === p?.bannerId) || LEGACY_BANNERS[[...String(p?.username || p?.pubKey || 'x')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % LEGACY_BANNERS.length];
+const b = BANNERS.find((x) => x[0] === p?.bannerId) || NONE_BANNER;
 const t = tintCache.get(b[2]); return [b[0], b[1], b[2], b[4] || (t && t.t) || b[3], b[4]];
 };
 /* the effect colours come from the picture itself: the most vivid colour in the image drives glow, shine, sparkles and the ring */
@@ -619,7 +621,7 @@ const m = Math.max(...col) || 1, f = Math.min(255 / m, 1.9); col = col.map((v) =
 const out = { t, c: col, l: lite(col) }; tintCache.set(key, out); return out;
 } catch { return null; }
 }
-const bannerEl = (p, cls, lazy) => { const b = bannerOf(p), t = tintCache.get(b[2]); return `<span class="${cls} bn2 bt-${b[3]}" data-keep="bn:${b[2]}"${b[4] ? ' data-force="1"' : ''}${t ? ` style="${tvs(b)}"` : ''}><img src="${b[2]}" alt="" draggable="false" decoding="async"${lazy ? ' loading="lazy"' : ''}><b2-gl></b2-gl><b2-fx></b2-fx><b2-sh></b2-sh><b2-ed></b2-ed></span>`; };
+const bannerEl = (p, cls, lazy) => { const b = bannerOf(p), t = tintCache.get(b[2]); if (b[0] === 'none') return `<span class="${cls} bn2 bt-none" data-keep="bn:none"></span>`; return `<span class="${cls} bn2 bt-${b[3]}" data-keep="bn:${b[2]}"${b[4] ? ' data-force="1"' : ''}${t ? ` style="${tvs(b)}"` : ''}><img src="${b[2]}" alt="" draggable="false" decoding="async"${lazy ? ' loading="lazy"' : ''}><b2-gl></b2-gl><b2-fx></b2-fx><b2-sh></b2-sh><b2-ed></b2-ed></span>`; };
 /* profile pictures: a picked design picture gets a premium ring + glow + sparkle in its own colours (fx = true on the screens where it should show) */
 const pfpSig = (p) => p?.pfpId || ((p?.pfp || '').length + ':' + (p?.pfp || '').slice(-24));
 function pxHTML(d) {
@@ -700,6 +702,7 @@ const keyCache = new Map();
 const callSt = { on: false, muted: false }; // read by the home tile; kept up to date by the call code
 /* ---------- private profiles: bio, photo and banner are encrypted separately for each friend (and for you) ---------- */
 const pubDoc = new Map(), privRaw = new Map(), privProf = new Map(), reqSeen = { f: false, t: false };
+let pendingPatch = null; // my newest choices, kept on screen until they are safely synced
 let privReady = false, pubSigs = null, pubBusy = false, pubAgain = false, pubForce = false;
 async function sharedKey(uid) {
 const p = state.profiles.get(uid);
@@ -1015,16 +1018,24 @@ if (c.lastFrom && c.lastFrom !== me && c.lastAt && prev?.lastAt?.seconds !== c.l
 state.chats = new Map(s.docs.map((d) => [d.id, d.data()])); state.chatsReady = true; renderAll(); if (state.active) queuePaint();
 }, err));
 }
+function saveMine(patch) {
+state.profile = { ...state.profile, ...patch }; state.profiles.set(state.uid, state.profile);
+if (!privReady) pendingPatch = { ...(pendingPatch || {}), ...patch }; // synced the moment the profile is ready
+renderAll(); syncProfileCopies(true);
+}
 function mergeProfile(uid) {
 const pub = pubDoc.get(uid);
 if (!pub) { state.profiles.set(uid, null); return; }
-const m = { ...pub, ...(privProf.get(uid) || {}) };
+const m = { ...pub, ...(privProf.get(uid) || {}), ...(uid === state.uid && pendingPatch ? pendingPatch : {}) };
 state.profiles.set(uid, m);
-if (uid === state.uid) state.profile = m;
+if (uid === state.uid) { state.profile = m; if (m.username) window.OSBadges?.addName(m.username); }
 }
 async function openPriv(uid) {
 const raw = privRaw.get(uid); let pr = null;
-if (raw) { try { pr = await decJSON(await sharedKey(uid), raw.iv, raw.ct); } catch { return; } } // key not ready yet: we try again when their profile arrives
+if (raw) {
+let key; try { key = await sharedKey(uid); } catch { return; } // key not ready yet: we try again when their profile arrives
+try { pr = await decJSON(key, raw.iv, raw.ct); } catch { if (uid !== state.uid) return; pr = null; } // my own old copy can't be read any more: start fresh so saving works again
+}
 privProf.set(uid, pr); mergeProfile(uid);
 if (uid === state.uid && !privReady) { privReady = true; syncProfileCopies(); }
 if (uid === state.active) state.sig = '';
@@ -1048,6 +1059,7 @@ if (s.exists()) { privRaw.set(uid, s.data()); openPriv(uid); }
 else { privRaw.delete(uid); privProf.delete(uid); mergeProfile(uid); if (uid === state.uid && !privReady) { privReady = true; syncProfileCopies(); } renderAll(); }
 }, () => {}));
 }
+const bdg = (u) => (window.OSBadges ? window.OSBadges.html(u) : '');
 const hashStr = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h + ':' + t.length; };
 async function syncProfileCopies(force) {
 if (!state.profile || !state.priv || !privReady) return;
@@ -1066,6 +1078,7 @@ const e = await encJSON(key, data);
 await setDoc(doc(D(), 'chatProfiles', me + '_' + t), { owner: me, viewer: t, iv: e.iv, ct: e.ct, at: serverTimestamp() });
 pubSigs[t] = sig; changed = true;
 }));
+if (changed || pubSigs[me] === sig) { privProf.set(me, { ...(privProf.get(me) || {}), ...data }); pendingPatch = null; mergeProfile(me); }
 if (reqSeen.f && reqSeen.t) for (const t of Object.keys(pubSigs)) {
 if (t === me || targets.includes(t)) continue;
 try { await deleteDoc(doc(D(), 'chatProfiles', me + '_' + t)); } catch {}
@@ -1194,7 +1207,7 @@ return `<button class="fr-row bt-${bo[3]}${L ? ' lay' : ''}${L && L.plate ? ' lp
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
 <span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
-<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
+<span class="fr-text"><b>${esc(nm)}${bdg(p.username)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
 const rowIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '60px' }) : null;
@@ -1216,7 +1229,7 @@ old.forEach((el) => el.remove());
 }
 const cnt = (n) => `<div class="cs-label">${n}</div>`;
 function renderSide() {
-const p = state.profile; if (!p) return; paintInto($('csMe'), `<span class="pfp-ring sm" data-keep="r:${esc(pfpSig(p))}">${av(p, p.username, 1)}</span><span><b>@${esc(p.username)}</b><i>Tap to edit your profile</i></span>`);
+const p = state.profile; if (!p) return; paintInto($('csMe'), `<span class="pfp-ring sm" data-keep="r:${esc(pfpSig(p))}">${av(p, p.username, 1)}</span><span><b>@${esc(p.username)}${bdg(p.username)}</b><i>Tap to edit your profile</i></span>`);
 const q = state.search.trim().toLowerCase(), items = [];
 if (state.incoming.length) {
 items.push({ k: 'l:rq', html: cnt('Friend requests') });
@@ -1247,7 +1260,7 @@ $('cpNote')?.classList.toggle('gone', has);
 const em = $('cpEmptyTxt'); if (em) em.innerHTML = has ? 'Select a friend<br>to start chatting' : 'Add a friend<br>to start chatting';
 if (!uid) { paintInto(who, `<span style="min-width:0"><b class="cp-title">Chats</b>${has ? '<i>🔒 End-to-end encrypted</i>' : ''}</span>`); return; }
 const p = state.profiles.get(uid) || {}, nm = displayName(uid); const pr = presence(uid);
-paintInto(who, `<span class="pfp-wrap sm"><span class="pfp-sm" data-keep="h:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span><span style="min-width:0"><b>${esc(nm)}</b><i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i><i>🔒 End-to-end encrypted</i></span>`);
+paintInto(who, `<span class="pfp-wrap sm"><span class="pfp-sm" data-keep="h:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span><span style="min-width:0"><b>${esc(nm)}${bdg(p.username)}</b><i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i><i>🔒 End-to-end encrypted</i></span>`);
 }
 let raRaf = 0;
 function renderAll() { if (raRaf) return; raRaf = requestAnimationFrame(() => { raRaf = 0; if (!state.profile) { updateBadges(); return; } renderSide(); renderHeader(); updateBadges(); renderFriendsPage(); }); }
@@ -1699,7 +1712,7 @@ const p = state.profiles.get(uid) || {}, nm = displayName(uid), b = safeImg(p.ba
 const bo = bannerOf(p), tv = tvs(bo), cm = CAT.cmBy.get(p.comboId), L = layOf(p);
 openSheet('Profile', `<div class="pv-head"><div class="pv-banner bt-${bo[3]}${tv ? ' tx' : ''}${L ? ' lay' : ''}"${tv ? ` style="${tv}"` : ''}>${bannerEl(p, 'pv-bn')}<span class="fr-sheen"></span></div>
 <div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg">${av(p, nm, 1)}</span></div>${plateEl(p, nm, tv)}</div></div>${cm ? `<div class="pv-combo">✨ Combo: ${esc(cm.name)}</div>` : ''}
-<h3 class="pv-name">${esc(nm)}</h3><div class="pv-user">@${esc(p.username || '')}</div>
+<h3 class="pv-name">${esc(nm)}${bdg(p.username)}</h3><div class="pv-user">@${esc(p.username || '')}</div>
 ${(() => { const q = presence(uid); return `<div class="pv-user pres${q.on ? ' on' : ''}">● ${esc(q.txt)}</div>`; })()}
 ${p.bio ? `<p class="pv-bio">${esc(p.bio)}</p>` : ''}
 <label class="sh-lab">Nickname</label>
@@ -1736,17 +1749,17 @@ const q = state.profile, me = state.uid; if (!q) return;
 let pg = $('pkPage');
 if (!pg) { pg = document.createElement('div'); pg.id = 'pkPage'; pg.className = 'pk-page'; app.appendChild(pg); window.OSBack?.add(pg, () => closePicker(), () => pg.classList.contains('on')); }
 const T = { pf: ['Select PFP', 'g3'], bn: ['Select banner', 'g1'], cb: ['Select combo', 'g1'] }[kind];
-const pend = { pf: q.pfpId || '', bn: bannerOf(q)[0], cb: q.comboId || '' };
+const pend = { pf: q.pfpId || (q.pfp ? 'own' : 'none'), bn: bannerOf(q)[0], cb: q.comboId || '' };
 const orig = { ...pend }; let tok = 0;
 pg.innerHTML = `<div class="pk-head"><button class="pk-back" id="pkBack" aria-label="Back">‹</button><span class="pk-ic">${ICO[kind]}</span><b>${T[0]}</b></div><div class="pk-body" id="pkBody"><div class="pk-list ${T[1]}" id="pkList"></div></div><div class="pk-foot"><button class="sh-btn primary" id="pkSave" disabled>Save</button></div>`;
 const list = $('pkList');
 /* every tile is named by its design (Design 1, Design 2 …), never by a user name */
 const tile = {
-pf: (x) => `<button class="pk-pf" data-id="${x.id}"><span class="pfp-ring">${av({ pfpId: x.id }, '', 1, 1)}</span><i class="pk-nm">${esc(x.name)}</i></button>`,
+pf: (x) => `<button class="pk-pf" data-id="${x.id}"><span class="pfp-ring">${x.id === 'none' ? av({}, q.username) : av({ pfpId: x.id }, '', 1, 1)}</span><i class="pk-nm">${esc(x.name)}</i></button>`,
 bn: (b) => `<button class="pk-bn" data-id="${b[0]}">${bannerEl({ bannerId: b[0] }, 'pv-bn', 1)}<i class="pk-tag">${esc(b[1])}</i></button>`,
 cb: (c) => `<button class="pk-cb" data-id="${c.id}">${profHead({ bannerId: c.bn, pfpId: c.pf }, 'Design ' + c.design)}<i class="pk-nm">${esc(c.name)}</i></button>`
 }[kind];
-const src = kind === 'pf' ? CAT.pfps : kind === 'bn' ? BANNERS : CAT.combos;
+const src = kind === 'pf' ? [{ id: 'none', name: 'Default' }, ...CAT.pfps] : kind === 'bn' ? [NONE_BANNER, ...BANNERS] : CAT.combos;
 const mark = () => list.querySelectorAll('[data-id]').forEach((e) => { const on = e.dataset.id === pend[kind]; e.classList.toggle('sel', on); if (on && !e.__t) { e.__t = 1; e.querySelectorAll('img').forEach((im) => { if (im.complete) applyTint(im); else im.addEventListener('load', () => applyTint(im), { once: true }); }); } });
 const dirty = () => { $('pkSave').disabled = pend[kind] === orig[kind] || !pend[kind]; };
 /* tiles are added a few at a time, so opening is instant and scrolling stays smooth */
@@ -1757,10 +1770,9 @@ const close = () => { tok++; pg.classList.remove('on'); setTimeout(() => { if (!
 pg.__close = close;
 $('pkBack').onclick = close;
 $('pkSave').onclick = () => {
-if (!privReady) return toast('Loading your profile… try again in a moment', 'info');
 const v = pend[kind], c = kind === 'cb' ? CAT.cmBy.get(v) : null;
-const patch = kind === 'pf' ? { pfpId: v, comboId: '' } : kind === 'bn' ? { bannerId: v, comboId: '' } : c ? { pfpId: c.pf, bannerId: c.bn, comboId: c.id } : null; if (!patch) return;
-state.profile = { ...state.profile, ...patch }; state.profiles.set(me, state.profile); renderAll(); syncProfileCopies(true);
+const patch = kind === 'pf' ? (v === 'none' ? { pfpId: '', pfp: '', comboId: '' } : { pfpId: v, comboId: '' }) : kind === 'bn' ? { bannerId: v === 'none' ? '' : v, comboId: '' } : c ? { pfpId: c.pf, bannerId: c.bn, comboId: c.id } : null; if (!patch) return;
+saveMine(patch);
 toast(kind === 'pf' ? 'Profile picture saved ✨' : kind === 'bn' ? 'Banner saved ✨' : 'Combo saved ✨', 'success'); close(); if (onDone) onDone();
 };
 requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('on')));
@@ -1782,19 +1794,17 @@ openSheet('My profile', `<div id="mpHead"></div>
 <button id="mpSave" class="sh-btn primary">Save bio</button>`);
 const draw = () => { const q = state.profile; $('mpHead').innerHTML = profHead(q, q.username); };
 draw();
-const notReady = () => { if (privReady) return false; toast('Loading your profile… try again in a moment', 'info'); return true; };
 $('epToggle').onclick = () => { const o = !$('epSub').classList.contains('open'); $('epSub').classList.toggle('open', o); $('epToggle').classList.toggle('open', o); $('epToggle').setAttribute('aria-expanded', o); };
 sheetBody.querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => openPicker(b.dataset.pk, draw); });
 $('mpOwn').onclick = () => $('mpPfpF').click();
 $('mpPfpF').onchange = async (e) => {
-const f = e.target.files[0]; e.target.value = ''; if (!f || notReady()) return;
+const f = e.target.files[0]; e.target.value = ''; if (!f) return;
 let data; try { data = await cropImg(f, 256, 256, .82); } catch { return toast('Couldn’t read that image', 'error'); }
-state.profile = { ...state.profile, pfp: data, pfpId: '', comboId: '' }; state.profiles.set(state.uid, state.profile); draw(); renderAll(); syncProfileCopies(true); toast('Profile photo updated ✨', 'success');
+saveMine({ pfp: data, pfpId: '', comboId: '' }); draw(); toast('Profile photo updated ✨', 'success');
 };
 $('mpForgot').onclick = openUsernameSheet;
 $('mpSave').onclick = () => {
-if (notReady()) return;
-state.profile = { ...state.profile, bio: $('mpBio').value.trim().slice(0, 120) }; state.profiles.set(state.uid, state.profile); renderAll(); syncProfileCopies(true); toast('Profile saved ✨', 'success'); closeSheet();
+saveMine({ bio: $('mpBio').value.trim().slice(0, 120) }); toast('Profile saved ✨', 'success'); closeSheet();
 };
 }
 function openUsernameSheet() {
@@ -2499,3 +2509,5 @@ apply();
 /* typing stays instant: the home screen underneath stops animating while a chat is open */
 new MutationObserver(() => document.body.classList.toggle('chat-open', app.classList.contains('active'))).observe(app, { attributes: true, attributeFilter: ['class'] });
 document.body.classList.toggle('chat-open', app.classList.contains('active'));
+/* claimed badges changed: repaint the names */
+window.addEventListener('badges-updated', () => { try { renderAll(); } catch {} });
