@@ -64,8 +64,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const debounce = (f, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 // ---------- Shine-name helper (used everywhere a username is shown) ----------
 function shineName(name) {
-return `<span class="shine-name">${esc(name)}</span>`;
+return `<span class="shine-name">${esc(name)}</span>${window.OSBadges ? window.OSBadges.html(name) : ''}`; // + the badges that person has claimed
 }
+// when badges are claimed, refresh the names that are already on screen
+window.addEventListener('badges-updated', () => {
+try { if (currentUser && currentUserLabel) currentUserLabel.innerHTML = shineName(getCleanUsername(currentUser)); } catch {}
+window.dispatchEvent(new Event('memories-updated'));
+});
 // ---------- Date helpers ----------
 function pad2(n) { return String(n).padStart(2, '0'); }
 function formatDMY(dateObj) {
