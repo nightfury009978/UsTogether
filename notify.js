@@ -90,7 +90,7 @@ navigator.vibrate?.(12);
 armHide();
 /* background tab: also show a system notification if allowed (unchanged behaviour) */
 if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-navigator.serviceWorker?.ready.then((r) => r.showNotification(n.title, { body: n.body || '', icon: 'icons/icon-192.png', tag: n.key || 'os' })).catch(() => {});
+navigator.serviceWorker?.ready.then((r) => r.showNotification(n.title, { body: n.body || '', icon: 'icons/launchericon-192x192.png', tag: n.key || 'os' })).catch(() => {});
 }
 }
 window.OSNotify = { push };
