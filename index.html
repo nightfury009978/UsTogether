@@ -34,9 +34,10 @@
 </style>
 </head>
 <body>
+<script>(function(){var h=document.documentElement;try{if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))h.classList.add('lite');}catch(e){}document.addEventListener('visibilitychange',function(){h.classList.toggle('paused',document.hidden);});})();</script>
 <!-- Opening animation (shows every time the website is opened) -->
 <div id="osStart" class="ow ow-start t-gold active play" aria-hidden="true">
-<div class="ow-bg"></div>
+<div class="ow-bg"><i></i></div>
 <div class="ow-dust" id="osStartDust"></div>
 <section class="ow-intro">
 <div class="ow-halo"></div>
@@ -255,7 +256,7 @@ Wait 7s...
 <!-- Main App JS (order matters: app.js, features.js, premium.js, notify.js, chat.js) -->
 <!-- Our Space: welcome animation + interface (festival wishes open here) -->
 <div id="osWelcome" class="ow" aria-hidden="true">
-<div class="ow-bg"></div>
+<div class="ow-bg"><i></i></div>
 <div class="ow-dust" id="owDust"></div>
 <div class="ow-fw" id="owFw"></div>
 <button id="owClose" class="ow-x" type="button" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
