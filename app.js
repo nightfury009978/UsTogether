@@ -7,6 +7,16 @@ try { if ('periodicSync' in reg && (await navigator.permissions.query({ name: 'p
 window.addEventListener('offline', () => { try { reg.sync && reg.sync.register('os-sync'); } catch {} });
 }).catch(() => {}));
 navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'os-sync') window.dispatchEvent(new Event('online')); });
+// a new version was installed (the website and the Android app always run the same files): refresh once, but never while someone is typing
+if (navigator.serviceWorker.controller) {
+let reloaded = false;
+navigator.serviceWorker.addEventListener('controllerchange', () => {
+if (reloaded) return; reloaded = true;
+const typing = () => { const el = document.activeElement; return !!el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && !!el.value; };
+if (!typing()) location.reload();
+else document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload(); });
+});
+}
 }
 // (The old start splash was removed: login / sign-up now show as soon as Firebase answers.)
 let splashDone = true;
