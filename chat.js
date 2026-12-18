@@ -681,6 +681,7 @@ const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); const EC = { name: 'ECDH', namedCurve: 'P-256' };
 const idbOpen = () => new Promise((res, rej) => { const r = indexedDB.open('ourspace-chat', 1); r.onupgradeneeded = () => r.result.createObjectStore('keys'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); const kvGet = async (k) => { const db = await idbOpen(); return new Promise((res, rej) => { const q = db.transaction('keys').objectStore('keys').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
 const kvSet = async (k, v) => { const db = await idbOpen(); return new Promise((res,rej) => { const t = db.transaction('keys', 'readwrite'); t.objectStore('keys').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+const kvDel = async (k) => { const db = await idbOpen(); return new Promise((res, rej) => { const t = db.transaction('keys', 'readwrite'); t.objectStore('keys').delete(k); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
 async function genKeys() {
 const kp = await crypto.subtle.generateKey(EC, true, ['deriveBits']);
 return { pub: await crypto.subtle.exportKey('jwk', kp.publicKey), priv: await crypto.subtle.exportKey('jwk', kp.privateKey) };
@@ -702,6 +703,7 @@ const keyCache = new Map();
 const callSt = { on: false, muted: false }; // read by the home tile; kept up to date by the call code
 /* ---------- private profiles: bio, photo and banner are encrypted separately for each friend (and for you) ---------- */
 const pubDoc = new Map(), privRaw = new Map(), privProf = new Map(), reqSeen = { f: false, t: false };
+let myPubSeen = null;
 let pendingPatch = null; // my newest choices, kept on screen until they are safely synced
 let privReady = false, pubSigs = null, pubBusy = false, pubAgain = false, pubForce = false;
 async function sharedKey(uid) {
@@ -886,7 +888,7 @@ const fit = () => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { f
 const v = window.visualViewport; if (!v || !app.classList.contains('active')) return;
 const hChanged = Math.abs(v.height - (fit.h || 0)) > 40; fit.h = v.height;
 app.style.height = v.height + 'px'; app.style.top = v.offsetTop + 'px';
-if (hChanged && document.activeElement === input) { const b = $('cpMsgs'); b.scrollTop = b.scrollHeight; } }); };
+if (hChanged && document.activeElement === input) { const b = $('cpMsgs'); b.scrollTop = b.scrollTop = b.scrollHeight; } }); };
 window.visualViewport?.addEventListener('resize', fit);
 window.visualViewport?.addEventListener('scroll', fit);
 /* =========================================================
@@ -898,10 +900,25 @@ if (state.uid === u.uid) return;
 teardown(); state.uid = u.uid; state.bootP = boot();
 });
 function teardown() {
-state.unsubs.forEach((f) => f()); state.watch.forEach((f) => f()); state.unsubMsgs?.(); Object.assign(state, { uid: null, profile: null, private: null, priv: null, nick: {}, bootErr: false, reqFrom: [], reqTo: [], friends: [], incoming: [], outgoing: [], unsubs: [], unsubMsgs: null, listening: false, warned: false, selecting: false, active: null, msgDocs: [], sig: '', gotTo: false, chatsReady: false });
+state.unsubs.forEach((f) => f()); state.watch.forEach((f) => f()); state.unsubMsgs?.(); Object.assign(state, { uid: null, profile: null, private: null, priv: null, nick: {}, bootErr: false, staleKey: false, reqFrom: [], reqTo: [], friends: [], incoming: [], outgoing: [], unsubs: [], unsubMsgs: null, listening: false, warned: false, selecting: false, active: null, msgDocs: [], sig: '', gotTo: false, chatsReady: false });
 clearInterval(hbTimer); hbTimer = null;
-pubDoc.clear(); privRaw.clear(); privProf.clear(); pubSigs = null; privReady = false; reqSeen.f = reqSeen.t = false; state.profiles.clear(); state.presence.clear(); state.typeUntil.clear(); state.typeStamp.clear(); state.sel.clear(); state.watch.clear(); state.chats.clear(); state.celebrated.clear(); keyCache.clear();
+myPubSeen = null; pubDoc.clear(); privRaw.clear(); privProf.clear(); pubSigs = null; privReady = false; reqSeen.f = reqSeen.t = false; state.profiles.clear(); state.presence.clear(); state.typeUntil.clear(); state.typeStamp.clear(); state.sel.clear(); state.watch.clear(); state.chats.clear(); state.celebrated.clear(); keyCache.clear();
 closeChat(); closeCongrats(); updateBadges(); }
+/* A device that still holds an OLD key (the key was reset on another phone/browser) would encrypt with the wrong key and make every message unreadable.
+   A small "probe" saved with my account proves which key is current; a device whose key doesn't match is asked for the passphrase again. */
+async function writeProbe() {
+try { state.profiles.set(state.uid, { ...(state.profiles.get(state.uid) || {}), ...state.profile }); const e = await encJSON(await sharedKey(state.uid), { ok: 1 }); await setDoc(doc(D(), 'chatPrivate', state.uid), { probe: e }, { merge: true }); if (state.private) state.private.probe = e; } catch {}
+}
+async function keyIsCurrent() {
+if (!state.priv || !state.profile || !state.profile.pubKey) return true;
+try {
+state.profiles.set(state.uid, { ...(state.profiles.get(state.uid) || {}), ...state.profile });
+const key = await sharedKey(state.uid), snap = await getDoc(doc(D(), 'chatPrivate', state.uid)), pr = snap.exists() ? snap.data().probe : null;
+if (!pr) { await writeProbe(); return true; }
+try { const t = await decJSON(key, pr.iv, pr.ct); return !!t && t.ok === 1; } catch { return false; }
+} catch { return true; } // offline or not ready: never lock anybody out because of that
+}
+async function dropStaleKey() { try { await kvDel('priv:' + state.uid); } catch {} try { const pv = await getDoc(doc(D(), 'chatPrivate', state.uid)); if (pv.exists()) state.private = pv.data(); } catch {} state.priv = null; state.staleKey = true; keyCache.clear(); }
 async function boot() {
 const me = state.uid;
 try {
@@ -910,6 +927,7 @@ state.profile = p.exists() ? p.data() : null;
 state.private = pv.exists() ? pv.data() : null;
 state.nick = state.private?.nicknames || {};
 state.priv = (await kvGet('priv:' + me)) || null;
+if (state.profile && state.priv && !(await keyIsCurrent())) await dropStaleKey();
 if (state.profile) startListeners();
 } catch (e) { console.error(e); state.bootErr = true; }
 updateBadges();
@@ -947,7 +965,7 @@ gate.innerHTML = `<div class="gate-card"><div class="gate-emoji">💬</div><h2>C
 <button id="cgGo" class="gate-btn">Create &amp; continue ✨</button>${back}</div>`;
 $('cgGo').onclick = createIdentity;
 } else { gate.innerHTML = `<div class="gate-card"><div class="gate-emoji">🔐</div><h2>Unlock your chats</h2>
-<p>This device doesn’t have your chat key yet. Enter your recovery passphrase.</p>
+<p>${state.staleKey ? 'Your chat key was changed on another device. Enter your recovery passphrase to sync this one, then your messages open again.' : 'This device doesn’t have your chat key yet. Enter your recovery passphrase.'}</p>
 <input id="cuPass" type="password" placeholder="Recovery passphrase" autocomplete="current-password">
 <button id="cuGo" class="gate-btn">Unlock</button> <button id="cuForgot" class="gate-link">Forgot passphrase? Reset keys</button>${back}</div>`;
 $('cuGo').onclick = unlock; $('cuForgot').onclick = forgotPass;
@@ -971,7 +989,7 @@ tx.set(doc(D(), 'chatPrivate', me), { keyBackup: wrapped, nicknames: {} });
 }); state.priv = await importPriv(keys.priv);
 await kvSet('priv:' + me, state.priv); state.profile = { username: name, usernameLower: lower, pubKey: JSON.stringify(keys.pub), bio: '', pfp: '', bannerId: '', pfpId: '', comboId: '' };
 state.private = { keyBackup: wrapped, nicknames: {} };
-startListeners(); route(); toast('Chat identity created 🔐', 'success');
+startListeners(); await writeProbe(); route(); toast('Chat identity created 🔐', 'success');
 } catch (e) {
 btn.disabled = false; btn.textContent = 'Create & continue ✨';
 toast(e.message === 'taken' ? 'That username is taken' : 'Couldn’t create — check Firestore rules', 'error');
@@ -981,7 +999,7 @@ async function unlock() {
 try {
 const jwk = await unwrapPriv(state.private.keyBackup, $('cuPass').value);
 state.priv = await importPriv(jwk); await kvSet('priv:' + state.uid, state.priv);
-keyCache.clear(); route(); toast('Unlocked 🔓', 'success');
+keyCache.clear(); state.staleKey = false; await writeProbe(); state.sig = ''; route(); queuePaint(); toast('Unlocked 🔓', 'success');
 } catch { toast('Wrong passphrase', 'error'); }
 }
 async function forgotPass() {
@@ -993,7 +1011,7 @@ const keys = await genKeys(), wrapped = await wrapPriv(keys.priv, p);
 await updateDoc(doc(D(), 'chatUsers', state.uid), { pubKey: JSON.stringify(keys.pub) });
 await setDoc(doc(D(), 'chatPrivate', state.uid), { keyBackup: wrapped }, { merge: true });
 state.priv = await importPriv(keys.priv); await kvSet('priv:' + state.uid, state.priv);
-state.profile.pubKey = JSON.stringify(keys.pub); keyCache.clear(); route(); toast('Keys reset', 'success');
+state.profile.pubKey = JSON.stringify(keys.pub); keyCache.clear(); state.staleKey = false; await writeProbe(); route(); toast('Keys reset', 'success');
 } catch { toast('Reset failed', 'error'); }
 }
 /* =========================================================
@@ -1048,6 +1066,7 @@ const pd = s.exists() ? s.data({ serverTimestamps: 'estimate' }) : null; state.p
 }, () => {}));
 state.watch.set(uid, onSnapshot(doc(D(), 'chatUsers', uid), (s) => {
 pubDoc.set(uid, s.exists() ? s.data() : null); mergeProfile(uid);
+if (uid === state.uid) { const pk = s.exists() ? s.data().pubKey : null; if (myPubSeen && pk && pk !== myPubSeen && state.priv) keyIsCurrent().then((ok) => { if (!ok) dropStaleKey().then(() => route()); }); if (pk) myPubSeen = pk; }
 if (uid === state.active) state.sig = '';
 renderAll(); if (uid === state.active) queuePaint();
 if (privRaw.has(uid)) openPriv(uid);
@@ -1059,6 +1078,10 @@ if (s.exists()) { privRaw.set(uid, s.data()); openPriv(uid); }
 else { privRaw.delete(uid); privProf.delete(uid); mergeProfile(uid); if (uid === state.uid && !privReady) { privReady = true; syncProfileCopies(); } renderAll(); }
 }, () => {}));
 }
+const bdgBox = (u) => {
+const B = window.OSBadges, ids = B ? B.claimed(u).sort((a, b) => a - b) : [];
+return `<div class="bdg-box"><div class="bdg-box-h"><span>Badge collection</span><i>${ids.length} / 10</i></div>${ids.length ? `<div class="bdg-box-g">${ids.map((i) => `<span class="bdg-it" title="${esc(B.nameOf(i))}"><span class="bdg-m">${B.svg(i, 46)}</span><em>${esc(B.nameOf(i))}</em></span>`).join('')}</div>` : '<div class="bdg-box-e">No badges claimed yet</div>'}</div>`;
+};
 const bdg = (u) => (window.OSBadges ? window.OSBadges.html(u) : '');
 const hashStr = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h + ':' + t.length; };
 async function syncProfileCopies(force) {
@@ -1235,7 +1258,7 @@ if (state.incoming.length) {
 items.push({ k: 'l:rq', html: cnt('Friend requests') });
 state.incoming.forEach((r) => {
 const pr = state.profiles.get(r.from) || {};
-items.push({ k: 'rq:' + r.id, html: `<div class="rq-row"><span class="pfp-sm">${av(pr, pr.username)}</span><span class="rq-name"><b>@${esc(pr.username || '…')}</b><i>wants to be friends</i></span>
+items.push({ k: 'rq:' + r.id, html: `<div class="rq-row"><span class="pfp-sm">${av(pr, pr.username)}</span><span class="rq-name"><b>@${esc(pr.username || '…')}${bdg(pr.username)}</b><i>wants to be friends</i></span>
 <button class="rq-ok" data-acc="${r.id}" aria-label="Accept">✓</button><button class="rq-no" data-dec="${r.id}" aria-label="Decline">×</button></div>` });
 });
 }
@@ -1680,7 +1703,7 @@ if (!u.exists()) { box.innerHTML = '<p class="sh-note" style="margin-top:12px">N
 const uid = u.data().uid;
 if (uid === state.uid) { box.innerHTML = '<p class="sh-note" style="margin-top:12px">That’s you 🙂</p>'; return; }
 const p = await getProfile(uid); if (!p) { box.innerHTML = '<p class="sh-note" style="margin-top:12px">Profile not available.</p>'; return; }
-box.innerHTML = `<div class="rq-row" style="margin-top:14px"><span class="pfp-sm">${av(p, p.username)}</span><span class="rq-name"><b>@${esc(p.username)}</b><i>${esc(p.bio || 'Chat user')}</i></span></div>
+box.innerHTML = `<div class="rq-row" style="margin-top:14px"><span class="pfp-sm">${av(p, p.username)}</span><span class="rq-name"><b>@${esc(p.username)}${bdg(p.username)}</b><i>${esc(p.bio || 'Chat user')}</i></span></div>
 <button id="afSend" class="sh-btn primary">Send friend request</button>`;
 $('afSend').onclick = async () => {
 if (state.friends.some((f) => f.uid === uid)) return toast('Already friends', 'info');
@@ -1697,7 +1720,7 @@ function openRemoveSheet() {
 if (!state.friends.length) return toast('No friends to remove', 'info');
 openSheet('Remove friends', `<p class="sh-note">Select the friends you want to remove.</p>
 ${state.friends.map((f) => { const p = state.profiles.get(f.uid) || {}, nm = displayName(f.uid);
-return `<label class="rm-row"><input type="checkbox" value="${f.uid}"><span class="pfp-sm">${av(p, nm)}</span><span class="nm">${esc(nm)}<br><i>@${esc(p.username || '')}</i></span></label>`; }).join('')}
+return `<label class="rm-row"><input type="checkbox" value="${f.uid}"><span class="pfp-sm">${av(p, nm)}</span><span class="nm">${esc(nm)}${bdg(p.username)}<br><i>@${esc(p.username || '')}</i></span></label>`; }).join('')}
 <button id="rmGo" class="sh-btn danger" disabled>Remove selected</button>`);
 const boxes = [...sheetBody.querySelectorAll('input[type=checkbox]')], go = $('rmGo');
 boxes.forEach((b) => b.onchange = () => { const n = boxes.filter((x) => x.checked).length; go.disabled = !n; go.textContent = n ? `Remove selected (${n})` : 'Remove selected'; });
@@ -1712,7 +1735,7 @@ const p = state.profiles.get(uid) || {}, nm = displayName(uid), b = safeImg(p.ba
 const bo = bannerOf(p), tv = tvs(bo), cm = CAT.cmBy.get(p.comboId), L = layOf(p);
 openSheet('Profile', `<div class="pv-head"><div class="pv-banner bt-${bo[3]}${tv ? ' tx' : ''}${L ? ' lay' : ''}"${tv ? ` style="${tv}"` : ''}>${bannerEl(p, 'pv-bn')}<span class="fr-sheen"></span></div>
 <div class="pv-row"><div class="pv-pfpwrap"><span class="pfp-ring lg">${av(p, nm, 1)}</span></div>${plateEl(p, nm, tv)}</div></div>${cm ? `<div class="pv-combo">✨ Combo: ${esc(cm.name)}</div>` : ''}
-<h3 class="pv-name">${esc(nm)}${bdg(p.username)}</h3><div class="pv-user">@${esc(p.username || '')}</div>
+<h3 class="pv-name">${esc(nm)}${bdg(p.username)}</h3><div class="pv-user">@${esc(p.username || '')}</div>${bdgBox(p.username)}
 ${(() => { const q = presence(uid); return `<div class="pv-user pres${q.on ? ' on' : ''}">● ${esc(q.txt)}</div>`; })()}
 ${p.bio ? `<p class="pv-bio">${esc(p.bio)}</p>` : ''}
 <label class="sh-lab">Nickname</label>
@@ -1780,7 +1803,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('on')))
 function openMeSheet() {
 if (!state.profile) return;
 const q0 = state.profile;
-openSheet('My profile', `<div id="mpHead"></div>
+openSheet('My profile', `<div id="mpHead"></div><div id="mpBdg"></div>
 <button class="ep-box" id="epToggle" aria-expanded="false"><span class="ep-ic">${ICO.edit}</span><b>Edit profile</b><em class="ep-chev">›</em></button>
 <div class="ep-sub" id="epSub">
 <button class="ep-opt" data-pk="pf"><span class="ep-ic">${ICO.pf}</span><span class="ep-tx"><b>Select PFP</b><i>Round premium frames</i></span><em>›</em></button>
@@ -1792,7 +1815,7 @@ openSheet('My profile', `<div id="mpHead"></div>
 <label class="sh-lab">Bio</label><textarea id="mpBio" maxlength="120" placeholder="Say something about you">${esc(q0.bio || '')}</textarea>
 <label class="sh-lab">Username</label><div class="sh-note" style="margin:0">@${esc(q0.username)} · <a id="mpForgot" style="color:var(--accent-dark);font-weight:700">Forgot it / create a new one</a></div>
 <button id="mpSave" class="sh-btn primary">Save bio</button>`);
-const draw = () => { const q = state.profile; $('mpHead').innerHTML = profHead(q, q.username); };
+const draw = () => { const q = state.profile; $('mpHead').innerHTML = profHead(q, q.username); $('mpBdg').innerHTML = bdgBox(q.username); };
 draw();
 $('epToggle').onclick = () => { const o = !$('epSub').classList.contains('open'); $('epSub').classList.toggle('open', o); $('epToggle').classList.toggle('open', o); $('epToggle').setAttribute('aria-expanded', o); };
 sheetBody.querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => openPicker(b.dataset.pk, draw); });
@@ -2039,6 +2062,7 @@ $('bnChat').onclick = () => openChat();
 $('dkHome').onclick = () => { closeFriends(); closePost(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('dkFr').onclick = () => openFriends();
 $('bnDaysBox').onclick = () => document.getElementById('annivCard')?.click(); // set the anniversary only from "days together"
+$('bnAnn').onclick = () => window.OSOpenMilestones?.(); // milestones: countdown graph + badges
 const set = (id, v) => { const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; };
 function tick() {
 const nm = ($('currentUserLabel')?.textContent || '').trim(), h = new Date().getHours();
@@ -2096,7 +2120,7 @@ if (state.incoming.length) {
 items.push({ k: 'l:rq', html: cnt('Friend requests · ' + state.incoming.length) });
 state.incoming.forEach((r) => {
 const pr = state.profiles.get(r.from) || {};
-items.push({ k: 'rq:' + r.id, html: `<div class="rq-row"><span class="pfp-sm">${av(pr, pr.username)}</span><span class="rq-name"><b>@${esc(pr.username || '…')}</b><i>wants to be friends</i></span>
+items.push({ k: 'rq:' + r.id, html: `<div class="rq-row"><span class="pfp-sm">${av(pr, pr.username)}</span><span class="rq-name"><b>@${esc(pr.username || '…')}${bdg(pr.username)}</b><i>wants to be friends</i></span>
 <button class="rq-ok" data-acc="${r.id}" aria-label="Accept">✓</button><button class="rq-no" data-dec="${r.id}" aria-label="Decline">×</button></div>` });
 });
 }
@@ -2511,3 +2535,4 @@ new MutationObserver(() => document.body.classList.toggle('chat-open', app.class
 document.body.classList.toggle('chat-open', app.classList.contains('active'));
 /* claimed badges changed: repaint the names */
 window.addEventListener('badges-updated', () => { try { renderAll(); } catch {} });
+window.addEventListener('badges-updated', () => { const e = document.getElementById('mpBdg'); if (e && state.profile) e.innerHTML = bdgBox(state.profile.username); });
