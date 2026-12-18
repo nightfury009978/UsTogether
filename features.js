@@ -111,51 +111,80 @@ else say('Notification permission denied', 'error');
 });
 /* =========================================================
 MILESTONES + BADGES
-- Tap the "days together" box on Home -> Milestones page (bar graph + 10 shining badges).
+- "Next milestone" on Home opens the Milestones page: a countdown bar graph + 10 badges.
+- The countdown changes every day at 12:00 am IST (India time), whatever the phone's own time zone is.
 - A badge unlocks on day 1, 3, 5, 7 … 19 after the person's first login and is kept once claimed.
 - Claimed badges are saved in Firestore (badges/{uid}) and appear after the person's name everywhere.
 - HOST_NAMES: the host never waits, every badge is claimable straight away.
 ========================================================= */
 const HOST_NAMES = ['abhay', 'abhay1117'];
+/* ---------- India time (IST): the day changes at 12:00 am IST ---------- */
+const IST_MS = 19800000;
+const istDayNum = (t = Date.now()) => Math.floor((t + IST_MS) / 864e5);
+const istKey = (t = Date.now()) => new Date(t + IST_MS).toISOString().slice(0, 10);
+const dayNumOf = (key) => Math.floor(Date.parse(key + 'T00:00:00Z') / 864e5);
+const msToIstMidnight = () => (istDayNum() + 1) * 864e5 - IST_MS - Date.now();
+/* ---------- the 10 badges (clouds, moons, waves, thunder) ---------- */
 const BDG = [
-{ id: 1, day: 1, name: 'First Spark', g: 'spark', c: ['#ffe0c2', '#9c5526', '#ffcf9f', '#c47838'] },
-{ id: 2, day: 3, name: 'Moonlight', g: 'moon', c: ['#ffffff', '#7f8aa0', '#eef2f9', '#aab4c6'] },
-{ id: 3, day: 5, name: 'Golden Star', g: 'star', c: ['#fff4c2', '#b9820f', '#ffe27a', '#e0a82e'] },
-{ id: 4, day: 7, name: 'Evergreen', g: 'leaf', c: ['#c9ffe6', '#0c7c55', '#6df0b8', '#16a874'] },
-{ id: 5, day: 9, name: 'Ocean Soul', g: 'drop', c: ['#d6e7ff', '#1f4fc0', '#7fb0ff', '#3a73e8'] },
-{ id: 6, day: 11, name: 'Ruby Heart', g: 'heart', c: ['#ffd6dc', '#a50f2b', '#ff7088', '#d81f43'] },
-{ id: 7, day: 13, name: 'Royal Amethyst', g: 'gem', c: ['#ecdcff', '#5f27b8', '#bd91ff', '#8447e0'] },
-{ id: 8, day: 15, name: 'Rose Bloom', g: 'flower', c: ['#ffe4f1', '#b8316f', '#ffa0cd', '#e0508f'] },
-{ id: 9, day: 17, name: 'Phoenix Flame', g: 'flame', c: ['#fff3b8', '#c93d08', '#ffb347', '#f0661a'] },
-{ id: 10, day: 19, name: 'Infinite Diamond', g: 'inf', c: ['#ffffff', '#6cc9ff', '#fff3ff', '#c3adff'] }
+{ id: 1, day: 1, name: 'Cloud Nine', scene: 'cloud', rim: ['#f3c9a0', '#a8642f', '#6e3a14'] },
+{ id: 2, day: 3, name: 'Crescent Moon', scene: 'crescent', rim: ['#ffffff', '#9aa6bd', '#58627a'] },
+{ id: 3, day: 5, name: 'Full Moon', scene: 'full', rim: ['#ffffff', '#aab4c8', '#626c84'] },
+{ id: 4, day: 7, name: 'Ocean Waves', scene: 'waves', rim: ['#d7f6ff', '#4fa3b8', '#1d5668'] },
+{ id: 5, day: 9, name: 'Thunder', scene: 'thunder', rim: ['#fff1b8', '#cf9a22', '#7a5208'] },
+{ id: 6, day: 11, name: 'Storm Cloud', scene: 'storm', rim: ['#fff1b8', '#cf9a22', '#7a5208'] },
+{ id: 7, day: 13, name: 'Moonlit Sea', scene: 'moonsea', rim: ['#e8f0ff', '#7e93c4', '#3a4a78'] },
+{ id: 8, day: 15, name: 'Harvest Moon', scene: 'harvest', rim: ['#ffd9a8', '#c47a2a', '#6e3a0c'] },
+{ id: 9, day: 17, name: 'Tempest', scene: 'tempest', rim: ['#fff1b8', '#d9a52b', '#7a5208'] },
+{ id: 10, day: 19, name: 'Celestial', scene: 'celestial', rim: ['#fffbe6', '#f0c24a', '#9a6a0c'] }
 ];
 const BDG_MAX = 19;
-const GLYPH = {
-spark: '<path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.500 12l7.300-2.200z"/>',
-moon: '<path d="M15.500 3.500a8.500 8.500 0 1 0 5 13.800A7.200 7.200 0 0 1 15.500 3.500z"/>',
-star: '<path d="M12 2.800l2.800 5.800 6.300.9-4.600 4.400 1.100 6.300L12 17.200l-5.600 3 1.100-6.300L2.900 9.500l6.300-.9z"/>',
-leaf: '<path d="M5.500 18.500C5.500 10 10.500 4.500 19 4.500c0 8.500-5 14-13.500 14z"/><path d="M5.500 18.500L14 10" fill="none"/>',
-drop: '<path d="M12 2.800c3.600 4.300 6.200 7.400 6.200 10.600a6.200 6.200 0 0 1-12.400 0c0-3.200 2.600-6.300 6.200-10.600z"/>',
-heart: '<path d="M12 20.500S3.800 15.600 3.800 9.800A4.500 4.500 0 0 1 12 7.300a4.500 4.500 0 0 1 8.200 2.500c0 5.800-8.200 10.700-8.200 10.700z"/>',
-gem: '<path d="M12 3l6.500 5.800L12 21 5.500 8.800z"/><path d="M5.500 8.800h13M9 8.800L12 21M15 8.800L12 21M9 8.800L12 3l3 5.800" fill="none"/>',
-flower: '<g><circle cx="12" cy="6.500" r="3.300"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(72 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(144 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(216 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(288 12 12)"/><circle cx="12" cy="12" r="2.800"/></g>',
-flame: '<path d="M12.200 2.500c.9 3.600 5.500 5.600 5.500 10.500a5.700 5.700 0 0 1-11.400 0c0-2.100 1-3.700 2.100-4.800.2 1.600 1 2.500 1.900 2.700C9.800 7.800 10.500 4.800 12.200 2.500z"/>',
-inf: '<path d="M7.200 16c-2.200 0-3.700-1.600-3.700-4s1.500-4 3.700-4c3.300 0 6.300 8 9.600 8 2.200 0 3.700-1.600 3.700-4s-1.500-4-3.700-4c-3.300 0-6.300 8-9.600 8z" fill="none" stroke="#fffaf0" stroke-width="2.200" stroke-linecap="round"/>'
-};
 let gseq = 0;
+const STARS = [[14, 20, 1], [26, 12, .8], [38, 24, .9], [58, 14, 1.1], [72, 22, .8], [82, 34, 1], [20, 40, .7], [76, 50, .7], [48, 10, .8]];
+const bdStars = (a = .85) => STARS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${a}"/>`).join('') + '<path d="M30 30v5M27.500 32.500h5M70 18v4M68 20h4" stroke="#fff" stroke-width=".8" opacity=".7"/>';
+const sceneDefs = (P) => `
+<linearGradient id="${P('cl')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e2e9f5"/><stop offset="1" stop-color="#a9b8d2"/></linearGradient>
+<linearGradient id="${P('cd')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a869e"/><stop offset=".6" stop-color="#3f495e"/><stop offset="1" stop-color="#1f2536"/></linearGradient>
+<radialGradient id="${P('mn')}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fffef2"/><stop offset=".45" stop-color="#efe6c6"/><stop offset=".8" stop-color="#c8bc94"/><stop offset="1" stop-color="#9a8e6a"/></radialGradient>
+<radialGradient id="${P('om')}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#ffb04a"/><stop offset="1" stop-color="#d4551a"/></radialGradient>
+<linearGradient id="${P('bo')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffe45a"/><stop offset="1" stop-color="#ff9e1a"/></linearGradient>
+<linearGradient id="${P('w1')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46c9d8"/><stop offset="1" stop-color="#0b5f80"/></linearGradient>
+<linearGradient id="${P('w2')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f93b8"/><stop offset="1" stop-color="#083c66"/></linearGradient>
+<linearGradient id="${P('w3')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f6a96"/><stop offset="1" stop-color="#04203f"/></linearGradient>
+<filter id="${P('g')}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
+<filter id="${P('g2')}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1"/></filter>`;
+const bdSky = (P, a, b, c) => `<defs><linearGradient id="${P('sk')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient></defs><rect width="96" height="96" fill="url(#${P('sk')})"/>`;
+const bdCloud = (P, x, y, s, dark) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="16" rx="25" ry="4" fill="rgba(0,0,0,.28)" filter="url(#${P('g2')})"/><g fill="url(#${P(dark ? 'cd' : 'cl')})"><ellipse cx="0" cy="8" rx="27" ry="9.500"/><circle cx="-13" cy="2" r="10.500"/><circle cx="2" cy="-6" r="14"/><circle cx="17" cy="1" r="10"/></g><path d="M-8-9c5-5 14-4 17 2" fill="none" stroke="rgba(255,255,255,${dark ? .25 : .8})" stroke-width="1.600" stroke-linecap="round"/></g>`;
+const bdMoon = (P, cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r * 1.7}" fill="rgba(255,248,215,.42)" filter="url(#${P('g')})"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${P('mn')})"/><g fill="rgba(120,106,72,.32)"><circle cx="${cx - r * .32}" cy="${cy - r * .2}" r="${r * .2}"/><circle cx="${cx + r * .28}" cy="${cy + r * .08}" r="${r * .28}"/><circle cx="${cx - r * .1}" cy="${cy + r * .45}" r="${r * .15}"/><circle cx="${cx + r * .42}" cy="${cy - r * .42}" r="${r * .12}"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>`;
+const bdBolt = (P, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M56 6L34 50h13l-9 40 30-52H53l9-32z" fill="#ffe27a" opacity=".8" filter="url(#${P('g')})"/><path d="M56 6L34 50h13l-9 40 30-52H53l9-32z" fill="url(#${P('bo')})" stroke="#fffbe0" stroke-width="1" stroke-linejoin="round"/></g>`;
+const bdWaves = (P, y, foam = true) => `<path d="M0 ${y}c14-9 26 9 40 0s26-9 40 0 12 4 16 2V96H0z" fill="url(#${P('w1')})"/><path d="M0 ${y + 11}c12 8 28-8 42 0s28 8 54-3V96H0z" fill="url(#${P('w2')})"/><path d="M0 ${y + 22}c16-7 30 7 48 0s30-6 48 2V96H0z" fill="url(#${P('w3')})"/>${foam ? `<path d="M0 ${y}c14-9 26 9 40 0s26-9 40 0 12 4 16 2" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.400" stroke-linecap="round"/><path d="M0 ${y + 11}c12 8 28-8 42 0s28 8 54-3" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1"/>` : ''}`;
+const SCENES = {
+cloud: (P) => `${bdSky(P, '#4f9cf5', '#bfe0ff')}<circle cx="70" cy="26" r="22" fill="rgba(255,244,190,.85)" filter="url(#${P('g')})"/><circle cx="70" cy="26" r="9" fill="#fff6c8"/>${bdCloud(P, 46, 52, 1.250)}${bdCloud(P, 24, 36, .55)}`,
+crescent: (P) => `${bdSky(P, '#060a1e', '#26306e')}${bdStars()}<circle cx="44" cy="46" r="30" fill="rgba(255,250,225,.3)" filter="url(#${P('g')})"/><defs><mask id="${P('cm')}"><rect width="96" height="96" fill="#fff"/><circle cx="58" cy="40" r="24" fill="#000"/></mask></defs><circle cx="42" cy="48" r="25" fill="url(#${P('mn')})" mask="url(#${P('cm')})"/>`,
+full: (P) => `${bdSky(P, '#050818', '#1a2352')}${bdStars(.7)}${bdMoon(P, 48, 46, 25)}<path d="M0 70c20-8 40 4 96-6v10c-30 10-60-4-96 6z" fill="rgba(160,175,215,.35)" filter="url(#${P('g2')})"/>${bdCloud(P, 70, 72, .6, true)}`,
+waves: (P) => `${bdSky(P, '#0c3552', '#2fb5c4')}<circle cx="66" cy="34" r="14" fill="rgba(255,240,190,.55)" filter="url(#${P('g')})"/><circle cx="66" cy="34" r="6" fill="#fff4cc"/>${bdWaves(P, 50)}`,
+thunder: (P) => `${bdSky(P, '#12082a', '#3b1d6b', '#10061f')}<circle cx="50" cy="44" r="26" fill="rgba(210,190,255,.28)" filter="url(#${P('g')})"/>${bdBolt(P, -4, 0, 1)}`,
+storm: (P) => `${bdSky(P, '#161d2b', '#3b4660')}<g stroke="rgba(190,210,255,.5)" stroke-width="1" stroke-linecap="round"><path d="M20 58l-3 8M30 62l-3 8M66 58l-3 8M76 64l-3 8M58 70l-3 8M40 72l-3 8"/></g>${bdCloud(P, 48, 28, 1.350, true)}${bdBolt(P, 14, 16, .62)}`,
+moonsea: (P) => `${bdSky(P, '#060a1c', '#1b2656')}${bdStars(.7)}${bdMoon(P, 48, 28, 16)}<path d="M48 46v20" stroke="rgba(255,244,200,.55)" stroke-width="7" stroke-linecap="round" filter="url(#${P('g')})"/>${bdWaves(P, 56)}`,
+harvest: (P) => `${bdSky(P, '#1f0c2e', '#a8402a', '#ff9a45')}${bdStars(.55)}<circle cx="48" cy="52" r="34" fill="rgba(255,150,60,.45)" filter="url(#${P('g')})"/><circle cx="48" cy="52" r="26" fill="url(#${P('om')})"/><g fill="rgba(150,60,10,.28)"><circle cx="40" cy="45" r="5"/><circle cx="56" cy="56" r="6.500"/><circle cx="46" cy="64" r="3.500"/></g><path d="M0 60c18-6 34 4 52-2s30 2 44-4v14c-16 6-30-2-46 4s-34-2-50 4z" fill="#2c1530" opacity=".9"/><path d="M0 74c20-6 36 4 54-2s28 2 42-2v26H0z" fill="#170a1d"/>`,
+tempest: (P) => `${bdSky(P, '#0c1a26', '#25414f')}${bdCloud(P, 48, 22, 1.300, true)}${bdBolt(P, 8, 10, .7)}${bdWaves(P, 56)}`,
+celestial: (P) => `${bdSky(P, '#0a1030', '#2a2b7a', '#0f6f86')}<path d="M0 40c24-18 48 6 96-16V6H0z" fill="rgba(90,255,200,.16)" filter="url(#${P('g')})"/>${bdStars()}<circle cx="48" cy="40" r="25" fill="none" stroke="rgba(255,236,170,.55)" stroke-width="1.200"/>${bdMoon(P, 48, 40, 17)}${bdCloud(P, 20, 52, .55)}${bdCloud(P, 78, 50, .6)}${bdBolt(P, 28, 34, .34)}${bdWaves(P, 66)}`
+};
 function badgeSVG(b, size) {
-const k = 'bg' + (++gseq), c = b.c;
-return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${k}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[0]}"/></linearGradient><radialGradient id="${k}f" cx=".35" cy=".3" r=".95"><stop offset="0" stop-color="${c[2]}"/><stop offset="1" stop-color="${c[3]}"/></radialGradient></defs><circle cx="24" cy="24" r="22.500" fill="url(#${k}r)"/><circle cx="24" cy="24" r="19" fill="url(#${k}f)" stroke="rgba(255,255,255,.55)" stroke-width="1"/><circle cx="24" cy="24" r="22.500" fill="none" stroke="rgba(0,0,0,.28)" stroke-width=".8"/><g transform="translate(12 12)" fill="#fffaf0" stroke="rgba(60,30,0,.35)" stroke-width=".6" stroke-linejoin="round">${GLYPH[b.g]}</g><path d="M9.500 15A16 16 0 0 1 24 5.500" stroke="rgba(255,255,255,.75)" stroke-width="1.600" fill="none" stroke-linecap="round"/></svg>`;
+const k = 'b' + (++gseq), P = (n) => k + n, r = b.rim;
+return `<svg viewBox="0 0 96 96" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${P('r')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${r[0]}"/><stop offset=".45" stop-color="${r[1]}"/><stop offset=".55" stop-color="${r[0]}"/><stop offset="1" stop-color="${r[2]}"/></linearGradient><linearGradient id="${P('r2')}" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${r[0]}"/><stop offset="1" stop-color="${r[2]}"/></linearGradient><clipPath id="${P('c')}"><circle cx="48" cy="48" r="37"/></clipPath>${sceneDefs(P)}</defs><circle cx="48" cy="48" r="46" fill="url(#${P('r')})"/><circle cx="48" cy="48" r="43" fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".9"/><circle cx="48" cy="48" r="40.500" fill="url(#${P('r2')})"/><circle cx="48" cy="48" r="38.500" fill="#07070d"/><g clip-path="url(#${P('c')})">${SCENES[b.scene](P)}</g><circle cx="48" cy="48" r="37" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1"/><path d="M16 38A34 34 0 0 1 56 13" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2.200" stroke-linecap="round"/><circle cx="48" cy="48" r="46" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".8"/></svg>`;
 }
 const bdgKey = (n) => String(n || '').trim().toLowerCase().replace(/^@/, '');
 const bdgEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const OSB = window.OSBadges = {
 byName: new Map(), me: null, pending: new Set(), uid: null, db: null,
+claimed(name) { const d = this.byName.get(bdgKey(name)); return d ? [...d.claimed] : []; },
+svg(id, size) { return BDG[id - 1] ? badgeSVG(BDG[id - 1], size) : ''; },
+nameOf(id) { return BDG[id - 1] ? BDG[id - 1].name : ''; },
 /* the little claimed badges that sit after a name (top 3, "+n" for the rest) */
 html(name) {
 const d = this.byName.get(bdgKey(name)); if (!d || !d.claimed.length) return '';
 const ids = [...d.claimed].sort((a, b) => b - a), show = ids.slice(0, 3).sort((a, b) => a - b);
-return `<span class="bdg-row" title="${ids.length} badge${ids.length > 1 ? 's' : ''} claimed">${show.map((i) => `<span class="bdg-m">${badgeSVG(BDG[i - 1], 16)}</span>`).join('')}${ids.length > 3 ? `<em class="bdg-more">+${ids.length - 3}</em>` : ''}</span>`;
+return `<span class="bdg-row" title="${ids.length} badge${ids.length > 1 ? 's' : ''} claimed">${show.map((i) => `<span class="bdg-m">${badgeSVG(BDG[i - 1], 18)}</span>`).join('')}${ids.length > 3 ? `<em class="bdg-more">+${ids.length - 3}</em>` : ''}</span>`;
 },
 addName(n) { const k = bdgKey(n); if (!k) return; this.pending.add(k); if (this.uid) saveNames(); },
 isHost() { const names = new Set([...(this.me && this.me.names || []), ...this.pending]); return HOST_NAMES.some((h) => names.has(h)); }
@@ -169,9 +198,16 @@ await setDoc(ref, { names: [...names] }, { merge: true });
 } catch {}
 }
 function bdgDays() {
-const f = OSB.me && OSB.me.first, today = new Date().setHours(0, 0, 0, 0);
-const real = f ? Math.floor((today - new Date(f + 'T00:00:00')) / 864e5) + 1 : 1;
+const f = OSB.me && OSB.me.first, real = f ? istDayNum() - dayNumOf(f) + 1 : 1;
 return OSB.isHost() ? Math.max(real, BDG_MAX) : Math.max(real, 1);
+}
+/* countdown shown on Home ("Next milestone") and drawn as the bar graph */
+let annivDraw = null;
+function countdown() {
+if (typeof annivDate === 'undefined' || !annivDate) return null;
+const d = istDayNum() - dayNumOf(annivDate); if (!(d >= 0)) return null;
+const yr = Math.floor(d / 365) + 1, next = 365 * yr - d;
+return { d, yr, next };
 }
 let bdgUnsub = null;
 function startBadges() {
@@ -192,10 +228,14 @@ window.dispatchEvent(new Event('badges-updated')); msRefresh();
 try {
 const ref = doc(OSB.db, 'badges', u.uid), s = await getDoc(ref), v = s.exists() ? s.data() : {};
 const names = new Set([...(v.names || []), ...OSB.pending]), patch = { names: [...names], name: O().name() };
-if (!v.first) patch.first = O().today();
+if (!v.first) patch.first = istKey();
 await setDoc(ref, patch, { merge: true });
 } catch {}
 });
+/* new day at 12:00 am IST: redraw the countdown everywhere */
+const midnight = () => setTimeout(() => { try { annivDraw && annivDraw(); } catch {} window.dispatchEvent(new Event('ist-midnight')); msRefresh(true); midnight(); }, msToIstMidnight() + 1500);
+midnight();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { annivDraw && annivDraw(); } catch {} msRefresh(); } });
 }
 /* ---------- the Milestones page ---------- */
 let msEl = null, msBusy = false;
@@ -203,8 +243,9 @@ function msBuild() {
 if (msEl) return msEl;
 msEl = document.createElement('div'); msEl.id = 'msPage'; msEl.className = 'story-bottom-sheet td-page ms-page'; msEl.setAttribute('aria-hidden', 'true');
 msEl.innerHTML = `<div class="td-bg"></div><header class="td-top"><button class="td-x" id="msClose" type="button" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="td-ttl">Milestones</div><span class="ms-spark" aria-hidden="true">✦</span></header>
-<div class="td-scroll ms-scroll"><section class="td-hero ms-hero"><div class="td-date">Our journey</div><div class="td-day" id="msDay">Day 1</div><div class="ms-sub" id="msSub"></div><div class="todo-progress-wrap"><div class="todo-progress-bar"><div id="msProg" class="todo-progress-fill"></div></div><span id="msProgT" class="todo-progress-text"></span></div></section>
-<section class="ms-chart"><div class="ms-chart-k">Days completed</div><div class="ms-bars" id="msBars"></div></section>
+<div class="td-scroll ms-scroll"><section class="td-hero ms-hero"><div class="td-date" id="msK">Next milestone</div><div class="td-day" id="msDay">–</div><div class="ms-sub" id="msSub"></div><div class="todo-progress-wrap"><div class="todo-progress-bar"><div id="msProg" class="todo-progress-fill"></div></div><span id="msProgT" class="todo-progress-text"></span></div></section>
+<section class="ms-chart"><div class="ms-chart-k" id="msChartK">Countdown</div><div class="ms-bars" id="msBars"></div></section>
+<div class="ms-sec">Badges <i id="msBadgeCount"></i></div>
 <div class="ms-grid" id="msGrid"></div></div>`;
 document.body.appendChild(msEl);
 msEl.querySelector('#msClose').onclick = closeMilestones;
@@ -212,34 +253,44 @@ msEl.querySelector('#msGrid').onclick = (e) => { const b = e.target.closest('[da
 window.OSBack?.add(msEl, closeMilestones);
 return msEl;
 }
-function msRefresh() {
+function msRefresh(force) {
 if (!msEl || !msEl.classList.contains('active')) return;
-const days = bdgDays(), claimed = new Set(OSB.me && OSB.me.claimed || []), host = OSB.isHost();
-const next = BDG.find((b) => days < b.day);
-msEl.querySelector('#msDay').textContent = 'Day ' + days;
-msEl.querySelector('#msSub').textContent = host ? 'Host pass ✦ every badge is unlocked for you' : next ? `${next.day - days} day${next.day - days > 1 ? 's' : ''} until “${next.name}”` : 'Every badge unlocked ✦';
-const pct = Math.min(100, Math.round(days / BDG_MAX * 100));
-msEl.querySelector('#msProg').style.width = pct + '%'; msEl.querySelector('#msProgT').textContent = `${claimed.size} of ${BDG.length} claimed`;
-const bars = msEl.querySelector('#msBars'), first = !bars.children.length;
-if (first) bars.innerHTML = BDG.map((b) => `<div class="ms-b" data-b="${b.id}"><span class="ms-bi">${badgeSVG(b, 22)}</span><div class="ms-col" style="--p:${(b.day / BDG_MAX).toFixed(3)}"><i class="ms-fill" style="height:0"></i></div><span class="ms-bd">${b.day}</span></div>`).join('');
-bars.querySelectorAll('.ms-b').forEach((el, i) => {
-const b = BDG[i], f = Math.max(0, Math.min(1, days / b.day));
-el.classList.toggle('done', claimed.has(b.id)); el.classList.toggle('ready', days >= b.day && !claimed.has(b.id));
-const fill = el.querySelector('.ms-fill'); const set = () => { fill.style.height = (f * 100) + '%'; };
-if (first) setTimeout(set, 120 + i * 90); else set();
-});
+const days = bdgDays(), claimed = new Set(OSB.me && OSB.me.claimed || []), host = OSB.isHost(), cd = countdown();
+const dayEl = msEl.querySelector('#msDay'), sub = msEl.querySelector('#msSub');
+if (cd) { dayEl.textContent = cd.next + ' days'; msEl.querySelector('#msK').textContent = 'To year ' + cd.yr; sub.textContent = `${cd.d} days together · you are on day ${days} of badges${host ? ' · host pass ✦ every badge unlocked' : ''}`; }
+else { dayEl.textContent = 'Day ' + days; msEl.querySelector('#msK').textContent = 'Our journey'; sub.textContent = host ? 'Host pass ✦ every badge is unlocked for you' : 'Set our anniversary to start the countdown'; }
+const pct = cd ? Math.round(((cd.d % 365) / 365) * 100) : Math.min(100, Math.round(days / BDG_MAX * 100));
+msEl.querySelector('#msProg').style.width = pct + '%'; msEl.querySelector('#msProgT').textContent = cd ? pct + '% of year ' + cd.yr : '';
+/* countdown bar graph: the number of days still to go, one bar per day going backwards; the day that just passed carries a small −1 */
+const bars = msEl.querySelector('#msBars'), sig = cd ? cd.next + ':' + istDayNum() : 'none';
+msEl.querySelector('#msChartK').textContent = cd ? 'Days to go · counts down at 12:00 am IST' : 'Countdown';
+if (force || bars.__sig !== sig) {
+bars.__sig = sig;
+if (!cd) bars.innerHTML = '<div class="ms-empty">Set our anniversary from the “days together” box to see the countdown</div>';
+else {
+const vals = []; for (let k = 9; k >= 0; k--) if (cd.next + k <= 365) vals.push(cd.next + k);
+const max = vals[0];
+bars.innerHTML = vals.map((v, i) => {
+const back = vals.length - 1 - i, today = back === 0, dt = new Date(Date.now() - back * 864e5 + IST_MS), lab = String(dt.getUTCDate()).padStart(2, '0') + '/' + String(dt.getUTCMonth() + 1).padStart(2, '0');
+return `<div class="ms-b cd${today ? ' now' : ''}">${back === 1 ? '<span class="cd-minus">−1</span>' : ''}<span class="cd-n">${v}</span><div class="ms-col" style="--p:${(v / max).toFixed(3)}"><i class="ms-fill" style="height:0"></i></div><span class="ms-bd">${today ? 'Today' : lab}</span></div>`;
+}).join('');
+bars.querySelectorAll('.ms-fill').forEach((f, i) => setTimeout(() => { f.style.height = '100%'; }, 120 + i * 80));
+}
+}
+msEl.querySelector('#msBadgeCount').textContent = `${claimed.size} of ${BDG.length} claimed`;
 msEl.querySelector('#msGrid').innerHTML = BDG.map((b) => {
 const open = days >= b.day, got = claimed.has(b.id);
-return `<article class="ms-card${got ? ' got' : open ? ' ready' : ' lock'}"><span class="ms-medal">${badgeSVG(b, 84)}</span><b class="ms-name">${bdgEsc(b.name)}</b><i class="ms-when">Day ${b.day}</i>${got ? '<span class="ms-tag">Claimed ✓</span>' : open ? `<button class="ms-claim" type="button" data-claim="${b.id}">Claim</button>` : `<span class="ms-tag lock">Unlocks on day ${b.day}</span>`}</article>`;
+return `<article class="ms-card${got ? ' got' : open ? ' ready' : ' lock'}"><span class="ms-medal">${badgeSVG(b, 92)}</span><b class="ms-name">${bdgEsc(b.name)}</b><i class="ms-when">Day ${b.day}</i>${got ? '<span class="ms-tag">Claimed ✓</span>' : open ? `<button class="ms-claim" type="button" data-claim="${b.id}">Claim</button>` : `<span class="ms-tag lock">Unlocks on day ${b.day}</span>`}</article>`;
 }).join('');
 }
 function openMilestones() {
 msBuild();
 msEl.classList.add('active'); msEl.setAttribute('aria-hidden', 'false');
-msEl.querySelector('#msBars').innerHTML = ''; msRefresh();
+msRefresh(true);
 }
 function closeMilestones() { if (!msEl) return; msEl.classList.remove('active'); msEl.setAttribute('aria-hidden', 'true'); }
 window.OSOpenMilestones = openMilestones;
+
 /* ---------- claiming: the badge flies to the middle on a black screen, shines, tap it to claim ---------- */
 function openClaim(b, src) {
 if (msBusy || !b) return; msBusy = true;
@@ -284,14 +335,15 @@ addMenu('heart', 'Set our anniversary', pickAnniv);
 addMenu('trophy', 'Milestones & badges', () => openMilestones());
 function initAnniv() {
 const c = document.createElement('div');
-c.id = 'annivCard'; c.className = 'anniv-card'; c.onclick = () => (annivDate ? openMilestones() : pickAnniv());
+c.id = 'annivCard'; c.className = 'anniv-card'; c.onclick = pickAnniv;
 document.querySelector('.app-header').after(c);
 const draw = () => {
 if (!annivDate) { c.textContent = '💞 Tap to set the day we got together'; return; }
-const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(annivDate + 'T00:00:00')) / 864e5);
-c.innerHTML = `<span class="anniv-num">${Math.max(d, 0)}</span><span>days together 💞</span><span class="anniv-more">Milestones ›</span>`;
+const d = istDayNum() - dayNumOf(annivDate);
+c.innerHTML = `<span class="anniv-num">${Math.max(d, 0)}</span><span>days together 💞</span>`;
 };
-onSnapshot(doc(O().db, 'settings', 'couple'), (s) => { annivDate = s.data()?.startDate || null; draw(); }, () => draw());
+annivDraw = draw;
+onSnapshot(doc(O().db, 'settings', 'couple'), (s) => { annivDate = s.data()?.startDate || null; draw(); window.dispatchEvent(new Event('ist-midnight')); msRefresh(true); }, () => draw());
 }
 /* ---------- On this day ---------- */
 function initOnThisDay() {
