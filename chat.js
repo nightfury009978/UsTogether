@@ -1090,7 +1090,9 @@ else { privRaw.delete(uid); privProf.delete(uid); mergeProfile(uid); if (uid ===
 }
 const bdgBox = (u) => {
 const B = window.OSBadges, ids = B ? B.claimed(u).sort((a, b) => a - b) : [];
-return `<div class="bdg-box"><div class="bdg-box-h"><span>Badge collection</span><i>${ids.length} / 10</i></div>${ids.length ? `<div class="bdg-box-g">${ids.map((i) => `<span class="bdg-it" title="${esc(B.nameOf(i))}"><span class="bdg-m">${B.svg(i, 46)}</span><em>${esc(B.nameOf(i))}</em></span>`).join('')}</div>` : '<div class="bdg-box-e">No badges claimed yet</div>'}</div>`;
+const item = (i) => `<span class="bdg-it" title="${esc(B.nameOf(i))}"><span class="bdg-m">${B.svg(i, 38)}</span><em>${esc(B.nameOf(i))}</em></span>`;
+const first = ids.slice(0, 4), rest = ids.slice(4);
+return `<div class="bdg-box"><div class="bdg-box-h"><span>Badge collection</span><i>${ids.length} / 10</i></div>${first.length ? `<div class="bdg-box-g">${first.map(item).join('')}</div>${rest.length ? `<div class="bdg-box-g bdg-rest">${rest.map(item).join('')}</div><button type="button" class="bdg-open" data-bdg-toggle aria-label="Show more badges"><span>${rest.length} more</span><b>›</b></button>` : ''}` : '<div class="bdg-box-e">No badges claimed yet</div>'}</div>`;
 };
 const bdg = (u) => (window.OSBadges ? window.OSBadges.html(u) : '');
 const hashStr = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h + ':' + t.length; };
@@ -1240,7 +1242,7 @@ return `<button class="fr-row bt-${bo[3]}${L ? ' lay' : ''}${L && L.plate ? ' lp
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
 <span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p, nm))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
-<span class="fr-text"><b>${esc(nm)}${bdg(p.username)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
+<span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
 const rowIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin: '60px' }) : null;
@@ -2546,3 +2548,4 @@ document.body.classList.toggle('chat-open', app.classList.contains('active'));
 /* claimed badges changed: repaint the names */
 window.addEventListener('badges-updated', () => { try { renderAll(); } catch {} });
 window.addEventListener('badges-updated', () => { const e = document.getElementById('mpBdg'); if (e && state.profile) e.innerHTML = bdgBox(state.profile.username); });
+document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-bdg-toggle]'); if (t) t.closest('.bdg-box').classList.toggle('open'); });
