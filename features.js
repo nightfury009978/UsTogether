@@ -126,52 +126,44 @@ const dayNumOf = (key) => Math.floor(Date.parse(key + 'T00:00:00Z') / 864e5);
 const msToIstMidnight = () => (istDayNum() + 1) * 864e5 - IST_MS - Date.now();
 /* ---------- the 10 badges (clouds, moons, waves, thunder) ---------- */
 const BDG = [
-{ id: 1, day: 1, name: 'Cloud Nine', scene: 'cloud', rim: ['#f3c9a0', '#a8642f', '#6e3a14'] },
-{ id: 2, day: 3, name: 'Crescent Moon', scene: 'crescent', rim: ['#ffffff', '#9aa6bd', '#58627a'] },
-{ id: 3, day: 5, name: 'Full Moon', scene: 'full', rim: ['#ffffff', '#aab4c8', '#626c84'] },
-{ id: 4, day: 7, name: 'Ocean Waves', scene: 'waves', rim: ['#d7f6ff', '#4fa3b8', '#1d5668'] },
-{ id: 5, day: 9, name: 'Thunder', scene: 'thunder', rim: ['#fff1b8', '#cf9a22', '#7a5208'] },
-{ id: 6, day: 11, name: 'Storm Cloud', scene: 'storm', rim: ['#fff1b8', '#cf9a22', '#7a5208'] },
-{ id: 7, day: 13, name: 'Moonlit Sea', scene: 'moonsea', rim: ['#e8f0ff', '#7e93c4', '#3a4a78'] },
-{ id: 8, day: 15, name: 'Harvest Moon', scene: 'harvest', rim: ['#ffd9a8', '#c47a2a', '#6e3a0c'] },
-{ id: 9, day: 17, name: 'Tempest', scene: 'tempest', rim: ['#fff1b8', '#d9a52b', '#7a5208'] },
-{ id: 10, day: 19, name: 'Celestial', scene: 'celestial', rim: ['#fffbe6', '#f0c24a', '#9a6a0c'] }
+{ id: 1, day: 1, name: 'First Spark', shape: 'circle', glyph: 'spark', c: ['#ffe2c0', '#dc8a42', '#7a3d12'] },
+{ id: 2, day: 3, name: 'Silver Leaf', shape: 'hex', glyph: 'leaf', c: ['#ffffff', '#b9c3d6', '#68738a'] },
+{ id: 3, day: 5, name: 'Golden Star', shape: 'seal', glyph: 'star', c: ['#fff4b8', '#f2bd2e', '#a86f08'] },
+{ id: 4, day: 7, name: 'Emerald Crown', shape: 'shield', glyph: 'crown', c: ['#c4f8de', '#2fc18a', '#0c6a48'] },
+{ id: 5, day: 9, name: 'Sapphire Drop', shape: 'oct', glyph: 'drop', c: ['#d2e2ff', '#4f81f2', '#1a3a9c'] },
+{ id: 6, day: 11, name: 'Ruby Heart', shape: 'squircle', glyph: 'heart', c: ['#ffcbd5', '#ea3a60', '#8f1030'] },
+{ id: 7, day: 13, name: 'Amethyst Gem', shape: 'pent', glyph: 'gem', c: ['#efdcff', '#a064f2', '#4d2096'] },
+{ id: 8, day: 15, name: 'Rose Bloom', shape: 'scallop', glyph: 'flower', c: ['#ffd9ea', '#f26fae', '#9b2c6a'] },
+{ id: 9, day: 17, name: 'Phoenix Flame', shape: 'crest', glyph: 'flame', c: ['#ffe6b0', '#ff8f2c', '#b23a06'] },
+{ id: 10, day: 19, name: 'Eternal Diamond', shape: 'rhomb', glyph: 'inf', c: ['#ffffff', '#8ee3ff', '#7b6cf2'], prism: true }
 ];
 const BDG_MAX = 19;
 let gseq = 0;
-const STARS = [[14, 20, 1], [26, 12, .8], [38, 24, .9], [58, 14, 1.1], [72, 22, .8], [82, 34, 1], [20, 40, .7], [76, 50, .7], [48, 10, .8]];
-const bdStars = (a = .85) => STARS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${a}"/>`).join('') + '<path d="M30 30v5M27.500 32.500h5M70 18v4M68 20h4" stroke="#fff" stroke-width=".8" opacity=".7"/>';
-const sceneDefs = (P) => `
-<linearGradient id="${P('cl')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e2e9f5"/><stop offset="1" stop-color="#a9b8d2"/></linearGradient>
-<linearGradient id="${P('cd')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a869e"/><stop offset=".6" stop-color="#3f495e"/><stop offset="1" stop-color="#1f2536"/></linearGradient>
-<radialGradient id="${P('mn')}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fffef2"/><stop offset=".45" stop-color="#efe6c6"/><stop offset=".8" stop-color="#c8bc94"/><stop offset="1" stop-color="#9a8e6a"/></radialGradient>
-<radialGradient id="${P('om')}" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#ffb04a"/><stop offset="1" stop-color="#d4551a"/></radialGradient>
-<linearGradient id="${P('bo')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffe45a"/><stop offset="1" stop-color="#ff9e1a"/></linearGradient>
-<linearGradient id="${P('w1')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46c9d8"/><stop offset="1" stop-color="#0b5f80"/></linearGradient>
-<linearGradient id="${P('w2')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f93b8"/><stop offset="1" stop-color="#083c66"/></linearGradient>
-<linearGradient id="${P('w3')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f6a96"/><stop offset="1" stop-color="#04203f"/></linearGradient>
-<filter id="${P('g')}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
-<filter id="${P('g2')}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1"/></filter>`;
-const bdSky = (P, a, b, c) => `<defs><linearGradient id="${P('sk')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/>${c ? `<stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/>` : `<stop offset="1" stop-color="${b}"/>`}</linearGradient></defs><rect width="96" height="96" fill="url(#${P('sk')})"/>`;
-const bdCloud = (P, x, y, s, dark) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="2" cy="16" rx="25" ry="4" fill="rgba(0,0,0,.28)" filter="url(#${P('g2')})"/><g fill="url(#${P(dark ? 'cd' : 'cl')})"><ellipse cx="0" cy="8" rx="27" ry="9.500"/><circle cx="-13" cy="2" r="10.500"/><circle cx="2" cy="-6" r="14"/><circle cx="17" cy="1" r="10"/></g><path d="M-8-9c5-5 14-4 17 2" fill="none" stroke="rgba(255,255,255,${dark ? .25 : .8})" stroke-width="1.600" stroke-linecap="round"/></g>`;
-const bdMoon = (P, cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r * 1.7}" fill="rgba(255,248,215,.42)" filter="url(#${P('g')})"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${P('mn')})"/><g fill="rgba(120,106,72,.32)"><circle cx="${cx - r * .32}" cy="${cy - r * .2}" r="${r * .2}"/><circle cx="${cx + r * .28}" cy="${cy + r * .08}" r="${r * .28}"/><circle cx="${cx - r * .1}" cy="${cy + r * .45}" r="${r * .15}"/><circle cx="${cx + r * .42}" cy="${cy - r * .42}" r="${r * .12}"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>`;
-const bdBolt = (P, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M56 6L34 50h13l-9 40 30-52H53l9-32z" fill="#ffe27a" opacity=".8" filter="url(#${P('g')})"/><path d="M56 6L34 50h13l-9 40 30-52H53l9-32z" fill="url(#${P('bo')})" stroke="#fffbe0" stroke-width="1" stroke-linejoin="round"/></g>`;
-const bdWaves = (P, y, foam = true) => `<path d="M0 ${y}c14-9 26 9 40 0s26-9 40 0 12 4 16 2V96H0z" fill="url(#${P('w1')})"/><path d="M0 ${y + 11}c12 8 28-8 42 0s28 8 54-3V96H0z" fill="url(#${P('w2')})"/><path d="M0 ${y + 22}c16-7 30 7 48 0s30-6 48 2V96H0z" fill="url(#${P('w3')})"/>${foam ? `<path d="M0 ${y}c14-9 26 9 40 0s26-9 40 0 12 4 16 2" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.400" stroke-linecap="round"/><path d="M0 ${y + 11}c12 8 28-8 42 0s28 8 54-3" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1"/>` : ''}`;
-const SCENES = {
-cloud: (P) => `${bdSky(P, '#4f9cf5', '#bfe0ff')}<circle cx="70" cy="26" r="22" fill="rgba(255,244,190,.85)" filter="url(#${P('g')})"/><circle cx="70" cy="26" r="9" fill="#fff6c8"/>${bdCloud(P, 46, 52, 1.250)}${bdCloud(P, 24, 36, .55)}`,
-crescent: (P) => `${bdSky(P, '#060a1e', '#26306e')}${bdStars()}<circle cx="44" cy="46" r="30" fill="rgba(255,250,225,.3)" filter="url(#${P('g')})"/><defs><mask id="${P('cm')}"><rect width="96" height="96" fill="#fff"/><circle cx="58" cy="40" r="24" fill="#000"/></mask></defs><circle cx="42" cy="48" r="25" fill="url(#${P('mn')})" mask="url(#${P('cm')})"/>`,
-full: (P) => `${bdSky(P, '#050818', '#1a2352')}${bdStars(.7)}${bdMoon(P, 48, 46, 25)}<path d="M0 70c20-8 40 4 96-6v10c-30 10-60-4-96 6z" fill="rgba(160,175,215,.35)" filter="url(#${P('g2')})"/>${bdCloud(P, 70, 72, .6, true)}`,
-waves: (P) => `${bdSky(P, '#0c3552', '#2fb5c4')}<circle cx="66" cy="34" r="14" fill="rgba(255,240,190,.55)" filter="url(#${P('g')})"/><circle cx="66" cy="34" r="6" fill="#fff4cc"/>${bdWaves(P, 50)}`,
-thunder: (P) => `${bdSky(P, '#12082a', '#3b1d6b', '#10061f')}<circle cx="50" cy="44" r="26" fill="rgba(210,190,255,.28)" filter="url(#${P('g')})"/>${bdBolt(P, -4, 0, 1)}`,
-storm: (P) => `${bdSky(P, '#161d2b', '#3b4660')}<g stroke="rgba(190,210,255,.5)" stroke-width="1" stroke-linecap="round"><path d="M20 58l-3 8M30 62l-3 8M66 58l-3 8M76 64l-3 8M58 70l-3 8M40 72l-3 8"/></g>${bdCloud(P, 48, 28, 1.350, true)}${bdBolt(P, 14, 16, .62)}`,
-moonsea: (P) => `${bdSky(P, '#060a1c', '#1b2656')}${bdStars(.7)}${bdMoon(P, 48, 28, 16)}<path d="M48 46v20" stroke="rgba(255,244,200,.55)" stroke-width="7" stroke-linecap="round" filter="url(#${P('g')})"/>${bdWaves(P, 56)}`,
-harvest: (P) => `${bdSky(P, '#1f0c2e', '#a8402a', '#ff9a45')}${bdStars(.55)}<circle cx="48" cy="52" r="34" fill="rgba(255,150,60,.45)" filter="url(#${P('g')})"/><circle cx="48" cy="52" r="26" fill="url(#${P('om')})"/><g fill="rgba(150,60,10,.28)"><circle cx="40" cy="45" r="5"/><circle cx="56" cy="56" r="6.500"/><circle cx="46" cy="64" r="3.500"/></g><path d="M0 60c18-6 34 4 52-2s30 2 44-4v14c-16 6-30-2-46 4s-34-2-50 4z" fill="#2c1530" opacity=".9"/><path d="M0 74c20-6 36 4 54-2s28 2 42-2v26H0z" fill="#170a1d"/>`,
-tempest: (P) => `${bdSky(P, '#0c1a26', '#25414f')}${bdCloud(P, 48, 22, 1.300, true)}${bdBolt(P, 8, 10, .7)}${bdWaves(P, 56)}`,
-celestial: (P) => `${bdSky(P, '#0a1030', '#2a2b7a', '#0f6f86')}<path d="M0 40c24-18 48 6 96-16V6H0z" fill="rgba(90,255,200,.16)" filter="url(#${P('g')})"/>${bdStars()}<circle cx="48" cy="40" r="25" fill="none" stroke="rgba(255,236,170,.55)" stroke-width="1.200"/>${bdMoon(P, 48, 40, 17)}${bdCloud(P, 20, 52, .55)}${bdCloud(P, 78, 50, .6)}${bdBolt(P, 28, 34, .34)}${bdWaves(P, 66)}`
+const starPath = (n, r1, r2) => { let d = ''; for (let i = 0; i < n * 2; i++) { const r = i % 2 ? r1 : r2, a = i * Math.PI / n - Math.PI / 2; d += (i ? 'L' : 'M') + (24 + r * Math.cos(a)).toFixed(2) + ' ' + (24 + r * Math.sin(a)).toFixed(2); } return d + 'Z'; };
+const SHAPE = {
+circle: 'M24 3a21 21 0 1 1 0 42a21 21 0 1 1 0-42z', hex: 'M24 3L42 13.5V34.5L24 45L6 34.5V13.5Z', seal: starPath(16, 18.5, 22),
+shield: 'M24 3L40 8.5V24C40 34 33 41 24 45C15 41 8 34 8 24V8.5Z', oct: 'M16 4h16l12 12v16L32 44H16L4 32V16Z',
+squircle: 'M14 4h20c7 0 10 3 10 10v20c0 7-3 10-10 10H14C7 44 4 41 4 34V14C4 7 7 4 14 4Z', pent: 'M24 3L44 17.5L36.5 43H11.5L4 17.5Z',
+scallop: starPath(14, 20.2, 22.5), crest: 'M5 12L14.5 19L24 5L33.5 19L43 12V30C43 38 35 43 24 46C13 43 5 38 5 30Z', rhomb: 'M24 2L45 24L24 46L3 24Z'
 };
+const GLYPH = {
+spark: '<path d="M12 2.500l2.200 7.300 7.300 2.200-7.300 2.200L12 21.500l-2.200-7.300L2.500 12l7.300-2.200z"/>',
+star: '<path d="M12 2.800l2.800 5.800 6.300.9-4.600 4.400 1.100 6.300L12 17.200l-5.600 3 1.100-6.300L2.900 9.500l6.300-.9z"/>',
+leaf: '<path d="M5.500 18.500C5.500 10 10.500 4.500 19 4.500c0 8.500-5 14-13.500 14z"/><path d="M5.500 18.500L14 10" fill="none"/>',
+crown: '<path d="M3.500 18.500L5 8l5.500 5L12 4.500l1.500 8.500L19 8l1.500 10.500z"/><path d="M4 20.500h16" fill="none"/>',
+drop: '<path d="M12 2.800c3.600 4.300 6.200 7.400 6.200 10.600a6.200 6.200 0 0 1-12.400 0c0-3.200 2.600-6.300 6.200-10.600z"/>',
+heart: '<path d="M12 20.500S3.800 15.600 3.800 9.800A4.500 4.500 0 0 1 12 7.300a4.500 4.500 0 0 1 8.200 2.500c0 5.800-8.200 10.700-8.200 10.700z"/>',
+gem: '<path d="M12 3l6.500 5.800L12 21 5.500 8.800z"/><path d="M5.500 8.800h13M9 8.800L12 21M15 8.800L12 21M9 8.800L12 3l3 5.800" fill="none"/>',
+flower: '<g><circle cx="12" cy="6.500" r="3.300"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(72 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(144 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(216 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(288 12 12)"/><circle cx="12" cy="12" r="2.800"/></g>',
+flame: '<path d="M12.200 2.500c.9 3.600 5.500 5.600 5.500 10.500a5.700 5.700 0 0 1-11.400 0c0-2.100 1-3.700 2.100-4.800.2 1.600 1 2.500 1.900 2.700C9.800 7.800 10.500 4.800 12.200 2.500z"/>',
+inf: '<path d="M7.200 16c-2.200 0-3.700-1.600-3.700-4s1.500-4 3.700-4c3.300 0 6.300 8 9.600 8 2.200 0 3.700-1.600 3.700-4s-1.500-4-3.700-4c-3.300 0-6.300 8-9.600 8z" fill="none" stroke="#fffaf0" stroke-width="2.200" stroke-linecap="round"/>'
+};
+const mixW = (hex, t) => { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join(''); };
+/* premium badges: metal rim, glossy faceted face, emblem, a sparkle and a moving shine */
 function badgeSVG(b, size) {
-const k = 'b' + (++gseq), P = (n) => k + n, r = b.rim;
-return `<svg viewBox="0 0 96 96" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${P('r')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${r[0]}"/><stop offset=".45" stop-color="${r[1]}"/><stop offset=".55" stop-color="${r[0]}"/><stop offset="1" stop-color="${r[2]}"/></linearGradient><linearGradient id="${P('r2')}" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${r[0]}"/><stop offset="1" stop-color="${r[2]}"/></linearGradient><clipPath id="${P('c')}"><circle cx="48" cy="48" r="37"/></clipPath>${sceneDefs(P)}</defs><circle cx="48" cy="48" r="46" fill="url(#${P('r')})"/><circle cx="48" cy="48" r="43" fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".9"/><circle cx="48" cy="48" r="40.500" fill="url(#${P('r2')})"/><circle cx="48" cy="48" r="38.500" fill="#07070d"/><g clip-path="url(#${P('c')})">${SCENES[b.scene](P)}</g><circle cx="48" cy="48" r="37" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1"/><path d="M16 38A34 34 0 0 1 56 13" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2.200" stroke-linecap="round"/><circle cx="48" cy="48" r="46" fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".8"/></svg>`;
+const k = 'b' + (++gseq), c = b.c, d = SHAPE[b.shape], inner = 'translate(24 24) scale(.82) translate(-24 -24)';
+const rim = b.prism ? '<stop offset="0" stop-color="#ff9ad5"/><stop offset=".25" stop-color="#ffe27a"/><stop offset=".5" stop-color="#8bffb0"/><stop offset=".75" stop-color="#7fd6ff"/><stop offset="1" stop-color="#b59bff"/>' : `<stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/>`;
+return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${k}r" x1="0" y1="0" x2="1" y2="1">${rim}</linearGradient><linearGradient id="${k}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mixW(c[1], .35)}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><linearGradient id="${k}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${k}c"><path d="${d}"/></clipPath></defs><path d="${d}" fill="url(#${k}r)"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width=".8"/><g transform="${inner}"><path d="${d}" fill="url(#${k}f)"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".8"/></g><ellipse cx="24" cy="14.500" rx="12" ry="6" fill="rgba(255,255,255,.26)"/><g transform="translate(12 12)" fill="#fffaf0" stroke="rgba(40,20,0,.38)" stroke-width=".6" stroke-linejoin="round">${GLYPH[b.glyph]}</g><g clip-path="url(#${k}c)"><rect class="bd-sheen" x="-30" y="-6" width="20" height="60" fill="url(#${k}s)"/></g><path d="M37 7l1 3.200 3.200 1-3.200 1-1 3.200-1-3.200-3.200-1 3.200-1z" fill="#fff" opacity=".92"/></svg>`;
 }
 const bdgKey = (n) => String(n || '').trim().toLowerCase().replace(/^@/, '');
 const bdgEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -184,7 +176,7 @@ nameOf(id) { return BDG[id - 1] ? BDG[id - 1].name : ''; },
 html(name) {
 const d = this.byName.get(bdgKey(name)); if (!d || !d.claimed.length) return '';
 const ids = [...d.claimed].sort((a, b) => b - a), show = ids.slice(0, 3).sort((a, b) => a - b);
-return `<span class="bdg-row" title="${ids.length} badge${ids.length > 1 ? 's' : ''} claimed">${show.map((i) => `<span class="bdg-m">${badgeSVG(BDG[i - 1], 18)}</span>`).join('')}${ids.length > 3 ? `<em class="bdg-more">+${ids.length - 3}</em>` : ''}</span>`;
+return `<span class="bdg-row" title="${ids.length} badge${ids.length > 1 ? 's' : ''} claimed">${show.map((i) => `<span class="bdg-m">${badgeSVG(BDG[i - 1], 14)}</span>`).join('')}${ids.length > 3 ? `<em class="bdg-more">+${ids.length - 3}</em>` : ''}</span>`;
 },
 addName(n) { const k = bdgKey(n); if (!k) return; this.pending.add(k); if (this.uid) saveNames(); },
 isHost() { const names = new Set([...(this.me && this.me.names || []), ...this.pending]); return HOST_NAMES.some((h) => names.has(h)); }
@@ -280,7 +272,7 @@ bars.querySelectorAll('.ms-fill').forEach((f, i) => setTimeout(() => { f.style.h
 msEl.querySelector('#msBadgeCount').textContent = `${claimed.size} of ${BDG.length} claimed`;
 msEl.querySelector('#msGrid').innerHTML = BDG.map((b) => {
 const open = days >= b.day, got = claimed.has(b.id);
-return `<article class="ms-card${got ? ' got' : open ? ' ready' : ' lock'}"><span class="ms-medal">${badgeSVG(b, 92)}</span><b class="ms-name">${bdgEsc(b.name)}</b><i class="ms-when">Day ${b.day}</i>${got ? '<span class="ms-tag">Claimed ✓</span>' : open ? `<button class="ms-claim" type="button" data-claim="${b.id}">Claim</button>` : `<span class="ms-tag lock">Unlocks on day ${b.day}</span>`}</article>`;
+return `<article class="ms-card${got ? ' got' : open ? ' ready' : ' lock'}"><span class="ms-medal">${badgeSVG(b, 72)}</span><b class="ms-name">${bdgEsc(b.name)}</b><i class="ms-when">Day ${b.day}</i>${got ? '<span class="ms-tag">Claimed ✓</span>' : open ? `<button class="ms-claim" type="button" data-claim="${b.id}">Claim</button>` : `<span class="ms-tag lock">Unlocks on day ${b.day}</span>`}</article>`;
 }).join('');
 }
 function openMilestones() {
@@ -295,7 +287,7 @@ window.OSOpenMilestones = openMilestones;
 function openClaim(b, src) {
 if (msBusy || !b) return; msBusy = true;
 const ov = document.createElement('div'); ov.className = 'bcl';
-ov.innerHTML = `<div class="bcl-rays"></div><button class="bcl-badge" type="button" aria-label="Claim ${bdgEsc(b.name)}">${badgeSVG(b, 210)}</button><div class="bcl-name">${bdgEsc(b.name)}</div><div class="bcl-hint" id="bclHint">Tap on badge to claim</div>`;
+ov.innerHTML = `<div class="bcl-rays"></div><button class="bcl-badge" type="button" aria-label="Claim ${bdgEsc(b.name)}">${badgeSVG(b, 190)}</button><div class="bcl-name">${bdgEsc(b.name)}</div><div class="bcl-hint" id="bclHint">Tap on badge to claim</div>`;
 document.body.appendChild(ov);
 const bd = ov.querySelector('.bcl-badge'), hint = ov.querySelector('#bclHint');
 ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, fill: 'forwards' });
