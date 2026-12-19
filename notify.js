@@ -54,7 +54,7 @@ const home = slot && r && r.height && r.bottom > 40 && r.top < innerHeight * .6 
 const host = home ? slot : wrap;
 if (deckEl.parentNode !== host) { if (home) host.prepend(deckEl); else host.appendChild(deckEl); }
 }
-setInterval(relocate, 400);
+setInterval(() => { if (!document.hidden) relocate(); }, 1200);
 function render() {
 if (!deck.length) { hideDeck(); return; }
 if (!deckEl) {
