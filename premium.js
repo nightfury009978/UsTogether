@@ -165,3 +165,34 @@ return;
 }
 O().toast('The app isn’t available to download yet', 'error');
 });
+
+/* ---------- show / hide password (login, sign up, chat passphrase) ---------- */
+(function () {
+const SVG = (extra) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${extra || ''}</svg>`;
+const HIDDEN = SVG('<path d="M3 3l18 18"/>'), SHOWN = SVG();
+function wrap(inp) {
+if (inp.__pw || !inp.parentNode) return; inp.__pw = 1;
+const had = document.activeElement === inp, w = document.createElement('span'), cs = getComputedStyle(inp);
+w.className = 'pw-wrap'; w.style.margin = cs.margin; inp.style.margin = '0'; inp.spellcheck = false;
+inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.innerHTML = HIDDEN; b.setAttribute('aria-label', 'Show password');
+b.addEventListener('pointerdown', (e) => e.preventDefault()); // the keyboard and the cursor stay where they are
+b.addEventListener('click', () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? SHOWN : HIDDEN; b.classList.toggle('on', show); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); });
+w.appendChild(b);
+if (had) inp.focus({ preventScroll: true });
+}
+const scan = (root) => { if (root.querySelectorAll) root.querySelectorAll('input[type=password]').forEach(wrap); };
+new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; if (n.matches && n.matches('input[type=password]')) wrap(n); else scan(n); }); }).observe(document.documentElement, { childList: true, subtree: true });
+scan(document);
+})();
+/* ---------- typing + video smoothness ---------- */
+(function () {
+const root = document.documentElement; let on = 0, off = 0;
+const isField = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+document.addEventListener('focusin', (e) => { if (isField(e.target)) { clearTimeout(off); clearTimeout(on); on = setTimeout(() => root.classList.add('typing'), 500); } });
+document.addEventListener('focusout', () => { clearTimeout(on); clearTimeout(off); off = setTimeout(() => root.classList.remove('typing'), 300); });
+/* while a video plays, everything decorative rests so the video gets the whole screen */
+document.addEventListener('play', (e) => { if (e.target.tagName === 'VIDEO') root.classList.add('vplay'); }, true);
+const stop = (e) => { if (e.target.tagName === 'VIDEO' && ![...document.querySelectorAll('video')].some((v) => !v.paused && !v.ended)) root.classList.remove('vplay'); };
+['pause', 'ended', 'emptied'].forEach((n) => document.addEventListener(n, stop, true));
+})();
