@@ -938,6 +938,7 @@ transform: translate(-50%, -50%) rotate(0deg); animation: bnSpin 3.6s linear inf
  }
 .bub video{ transform: translateZ(0); will-change: transform; object-fit: contain; background: #000; }
 .bub.media{ contain: layout; }
+.bub.media video{ display: block; max-width: 100%; max-height: 62vh; background: #000; border-radius: 12px; object-fit: contain; }
 body.vid-playing *:not(video), body.vid-playing *:not(video)::before, body.vid-playing *:not(video)::after{ animation-play-state: paused !important; }
 body.vid-playing .chat-app *, body.vid-playing .chat-app *::before, body.vid-playing .chat-app *::after{ backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .kbt-royal{ --kb-bg: linear-gradient(180deg,#1d1610,#0e0a07); --kb-key: linear-gradient(180deg,#33271b,#1b140d); --kb-fn: linear-gradient(180deg,#4a3721,#251a0f); --kb-hot: linear-gradient(180deg,#fff0c8,#e3b867); --kb-tx: #f8e6c2; --kb-g: 227,192,141; }
