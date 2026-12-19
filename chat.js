@@ -623,7 +623,7 @@ const out = { t, c: col, l: lite(col) }; tintCache.set(key, out); return out;
 }
 const bannerEl = (p, cls, lazy) => { const b = bannerOf(p), t = tintCache.get(b[2]); if (b[0] === 'none') return `<span class="${cls} bn2 bt-none" data-keep="bn:none"></span>`; return `<span class="${cls} bn2 bt-${b[3]}" data-keep="bn:${b[2]}"${b[4] ? ' data-force="1"' : ''}${t ? ` style="${tvs(b)}"` : ''}><img src="${b[2]}" alt="" draggable="false" decoding="async"${lazy ? ' loading="lazy"' : ''}><b2-gl></b2-gl><b2-fx></b2-fx><b2-sh></b2-sh><b2-ed></b2-ed></span>`; };
 /* profile pictures: a picked design picture gets a premium ring + glow + sparkle in its own colours (fx = true on the screens where it should show) */
-const pfpSig = (p) => p?.pfpId || ((p?.pfp || '').length + ':' + (p?.pfp || '').slice(-24));
+const pfpSig = (p, name) => p?.pfpId || ((p?.pfp || '').length + ':' + (p?.pfp || '').slice(-24) + ':' + String(name || p?.username || '?').trim().slice(0, 1).toLowerCase());
 function pxHTML(d) {
 const t = tintCache.get(d.src), fx = d.force || (t && t.t) || d.fx, c = t ? t.c : FX_COL[fx], l = t ? t.l : lite(c);
 return `<i class="pxw" data-fx="${fx}" style="--pc:${c};--pc2:${l}"><i class="pxg"></i><i class="pxe"></i><i class="pxs"></i></i>`;
@@ -888,7 +888,7 @@ const fit = () => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { f
 const v = window.visualViewport; if (!v || !app.classList.contains('active')) return;
 const hChanged = Math.abs(v.height - (fit.h || 0)) > 40; fit.h = v.height;
 app.style.height = v.height + 'px'; app.style.top = v.offsetTop + 'px';
-if (hChanged && document.activeElement === input) { const b = $('cpMsgs'); b.scrollTop = b.scrollTop = b.scrollHeight; } }); };
+if (hChanged && document.activeElement === input) { const b = $('cpMsgs'); b.scrollTop = b.scrollHeight; } }); };
 window.visualViewport?.addEventListener('resize', fit);
 window.visualViewport?.addEventListener('scroll', fit);
 /* =========================================================
@@ -900,14 +900,14 @@ if (state.uid === u.uid) return;
 teardown(); state.uid = u.uid; state.bootP = boot();
 });
 function teardown() {
-state.unsubs.forEach((f) => f()); state.watch.forEach((f) => f()); state.unsubMsgs?.(); Object.assign(state, { uid: null, profile: null, private: null, priv: null, nick: {}, bootErr: false, staleKey: false, reqFrom: [], reqTo: [], friends: [], incoming: [], outgoing: [], unsubs: [], unsubMsgs: null, listening: false, warned: false, selecting: false, active: null, msgDocs: [], sig: '', gotTo: false, chatsReady: false });
+state.unsubs.forEach((f) => f()); state.watch.forEach((f) => f()); state.unsubMsgs?.(); Object.assign(state, { uid: null, profile: null, private: null, priv: null, nick: {}, bootErr: false, staleKey: false, keyOk: false, reqFrom: [], reqTo: [], friends: [], incoming: [], outgoing: [], unsubs: [], unsubMsgs: null, listening: false, warned: false, selecting: false, active: null, msgDocs: [], sig: '', gotTo: false, chatsReady: false });
 clearInterval(hbTimer); hbTimer = null;
 myPubSeen = null; pubDoc.clear(); privRaw.clear(); privProf.clear(); pubSigs = null; privReady = false; reqSeen.f = reqSeen.t = false; state.profiles.clear(); state.presence.clear(); state.typeUntil.clear(); state.typeStamp.clear(); state.sel.clear(); state.watch.clear(); state.chats.clear(); state.celebrated.clear(); keyCache.clear();
 closeChat(); closeCongrats(); updateBadges(); }
 /* A device that still holds an OLD key (the key was reset on another phone/browser) would encrypt with the wrong key and make every message unreadable.
    A small "probe" saved with my account proves which key is current; a device whose key doesn't match is asked for the passphrase again. */
 async function writeProbe() {
-try { state.profiles.set(state.uid, { ...(state.profiles.get(state.uid) || {}), ...state.profile }); const e = await encJSON(await sharedKey(state.uid), { ok: 1 }); await setDoc(doc(D(), 'chatPrivate', state.uid), { probe: e }, { merge: true }); if (state.private) state.private.probe = e; } catch {}
+try { state.profiles.set(state.uid, { ...(state.profiles.get(state.uid) || {}), ...state.profile }); const e = await encJSON(await sharedKey(state.uid), { ok: 1 }); await setDoc(doc(D(), 'chatPrivate', state.uid), { probe: e }, { merge: true }); if (state.private) state.private.probe = e; state.keyOk = true; } catch {}
 }
 async function keyIsCurrent() {
 if (!state.priv || !state.profile || !state.profile.pubKey) return true;
@@ -915,7 +915,7 @@ try {
 state.profiles.set(state.uid, { ...(state.profiles.get(state.uid) || {}), ...state.profile });
 const key = await sharedKey(state.uid), snap = await getDoc(doc(D(), 'chatPrivate', state.uid)), pr = snap.exists() ? snap.data().probe : null;
 if (!pr) { await writeProbe(); return true; }
-try { const t = await decJSON(key, pr.iv, pr.ct); return !!t && t.ok === 1; } catch { return false; }
+try { const t = await decJSON(key, pr.iv, pr.ct); state.keyOk = !!t && t.ok === 1; return state.keyOk; } catch { return false; }
 } catch { return true; } // offline or not ready: never lock anybody out because of that
 }
 async function dropStaleKey() { try { await kvDel('priv:' + state.uid); } catch {} try { const pv = await getDoc(doc(D(), 'chatPrivate', state.uid)); if (pv.exists()) state.private = pv.data(); } catch {} state.priv = null; state.staleKey = true; keyCache.clear(); }
@@ -1039,12 +1039,21 @@ state.chats = new Map(s.docs.map((d) => [d.id, d.data()])); state.chatsReady = t
 function saveMine(patch) {
 state.profile = { ...state.profile, ...patch }; state.profiles.set(state.uid, state.profile);
 if (!privReady) pendingPatch = { ...(pendingPatch || {}), ...patch }; // synced the moment the profile is ready
-renderAll(); syncProfileCopies(true);
+renderAll(); syncLook(); syncProfileCopies(true);
+}
+const LOOK = ['bannerId', 'pfpId', 'comboId'];
+async function syncLook() {
+const p = state.profile, me = state.uid; if (!p || !me) return;
+const look = { bannerId: p.bannerId || '', pfpId: p.pfpId || '', comboId: p.comboId || '' }, old = pubDoc.get(me) || {};
+if (LOOK.every((k) => old[k] === look[k])) return;
+try { await updateDoc(doc(D(), 'chatUsers', me), look); } catch (e) { console.error(e); toast('Couldn’t save your look, check your connection', 'error'); }
 }
 function mergeProfile(uid) {
 const pub = pubDoc.get(uid);
 if (!pub) { state.profiles.set(uid, null); return; }
-const m = { ...pub, ...(privProf.get(uid) || {}), ...(uid === state.uid && pendingPatch ? pendingPatch : {}) };
+const m = { ...pub, ...(privProf.get(uid) || {}) };
+for (const k of LOOK) if (pub[k] !== undefined) m[k] = pub[k]; // the plain public look always wins over old encrypted copies
+if (uid === state.uid && pendingPatch) Object.assign(m, pendingPatch);
 state.profiles.set(uid, m);
 if (uid === state.uid) { state.profile = m; if (m.username) window.OSBadges?.addName(m.username); }
 }
@@ -1052,10 +1061,11 @@ async function openPriv(uid) {
 const raw = privRaw.get(uid); let pr = null;
 if (raw) {
 let key; try { key = await sharedKey(uid); } catch { return; } // key not ready yet: we try again when their profile arrives
-try { pr = await decJSON(key, raw.iv, raw.ct); } catch { if (uid !== state.uid) return; pr = null; } // my own old copy can't be read any more: start fresh so saving works again
+try { pr = await decJSON(key, raw.iv, raw.ct); } catch { if (uid !== state.uid || !state.keyOk) return; pr = null; } // my own old copy can't be read any more: start fresh so saving works again
 }
 privProf.set(uid, pr); mergeProfile(uid);
 if (uid === state.uid && !privReady) { privReady = true; syncProfileCopies(); }
+if (uid === state.uid) syncLook();
 if (uid === state.active) state.sig = '';
 renderAll(); if (uid === state.active) queuePaint();
 }
@@ -1091,7 +1101,7 @@ pubBusy = true;
 try {
 const me = state.uid;
 if (!pubSigs) pubSigs = (await kvGet('pubsig:' + me)) || {};
-const p = state.profile, data = { bio: p.bio || '', pfp: safeImg(p.pfp) || '', bannerId: p.bannerId || '', pfpId: p.pfpId || '', comboId: p.comboId || '' };
+const p = state.profile, data = { bio: p.bio || '', pfp: safeImg(p.pfp) || '' };
 const sig = hashStr(JSON.stringify(data)), targets = [me, ...state.friends.map((f) => f.uid)];
 let changed = false;
 await Promise.all(targets.map(async (t) => {
@@ -1109,8 +1119,8 @@ delete pubSigs[t]; changed = true; // no longer friends: they lose access to my 
 }
 if (changed) await kvSet('pubsig:' + me, pubSigs);
 const old = pubDoc.get(me);
-if (pubSigs[me] === sig && old && ['bio', 'pfp', 'banner', 'bannerId', 'pfpId', 'comboId'].some((k) => old[k] !== undefined)) {
-await updateDoc(doc(D(), 'chatUsers', me), { bio: deleteField(), pfp: deleteField(), banner: deleteField(), bannerId: deleteField(), pfpId: deleteField(), comboId: deleteField() }); // the readable copies are no longer needed
+if (pubSigs[me] === sig && old && ['bio', 'pfp', 'banner'].some((k) => old[k] !== undefined)) {
+await updateDoc(doc(D(), 'chatUsers', me), { bio: deleteField(), pfp: deleteField(), banner: deleteField() }); // the readable copies are no longer needed
 }
 } catch (e) { console.error(e); if (force) toast('Couldn’t save your profile', 'error'); }
 pubBusy = false;
@@ -1229,7 +1239,7 @@ const L = layOf(p);
 return `<button class="fr-row bt-${bo[3]}${L ? ' lay' : ''}${L && L.plate ? ' lp' : ''}${tv ? ' tx' : ''}${state.active === uid ? ' sel' : ''}${pick ? ' pickable' : ''}${pick === 2 ? ' picked' : ''}" data-open="${uid}"${tv ? ` style="${tv}"` : ''}>
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
-<span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
+<span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p, nm))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
 <span class="fr-text"><b>${esc(nm)}${bdg(p.username)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
@@ -1252,7 +1262,7 @@ old.forEach((el) => el.remove());
 }
 const cnt = (n) => `<div class="cs-label">${n}</div>`;
 function renderSide() {
-const p = state.profile; if (!p) return; paintInto($('csMe'), `<span class="pfp-ring sm" data-keep="r:${esc(pfpSig(p))}">${av(p, p.username, 1)}</span><span><b>@${esc(p.username)}${bdg(p.username)}</b><i>Tap to edit your profile</i></span>`);
+const p = state.profile; if (!p) return; paintInto($('csMe'), `<span class="pfp-ring sm" data-keep="r:${esc(pfpSig(p, p.username))}">${av(p, p.username, 1)}</span><span><b>@${esc(p.username)}${bdg(p.username)}</b><i>Tap to edit your profile</i></span>`);
 const q = state.search.trim().toLowerCase(), items = [];
 if (state.incoming.length) {
 items.push({ k: 'l:rq', html: cnt('Friend requests') });
@@ -1283,7 +1293,7 @@ $('cpNote')?.classList.toggle('gone', has);
 const em = $('cpEmptyTxt'); if (em) em.innerHTML = has ? 'Select a friend<br>to start chatting' : 'Add a friend<br>to start chatting';
 if (!uid) { paintInto(who, `<span style="min-width:0"><b class="cp-title">Chats</b>${has ? '<i>🔒 End-to-end encrypted</i>' : ''}</span>`); return; }
 const p = state.profiles.get(uid) || {}, nm = displayName(uid); const pr = presence(uid);
-paintInto(who, `<span class="pfp-wrap sm"><span class="pfp-sm" data-keep="h:${esc(pfpSig(p))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span><span style="min-width:0"><b>${esc(nm)}${bdg(p.username)}</b><i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i><i>🔒 End-to-end encrypted</i></span>`);
+paintInto(who, `<span class="pfp-wrap sm"><span class="pfp-sm" data-keep="h:${esc(pfpSig(p, nm))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span><span style="min-width:0"><b>${esc(nm)}${bdg(p.username)}</b><i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i><i>🔒 End-to-end encrypted</i></span>`);
 }
 let raRaf = 0;
 function renderAll() { if (raRaf) return; raRaf = requestAnimationFrame(() => { raRaf = 0; if (!state.profile) { updateBadges(); return; } renderSide(); renderHeader(); updateBadges(); renderFriendsPage(); }); }
@@ -2020,7 +2030,7 @@ setDoc(doc(D(), 'chats', cid), { reads: { [state.uid]: serverTimestamp() } }, { 
 new MutationObserver(refresh).observe(msgsBox, { childList: true });
 let rfRaf = 0; msgsBox.addEventListener('scroll', () => { if (!rfRaf) rfRaf = requestAnimationFrame(() => { rfRaf = 0; refresh(); }); }, { passive: true });
 document.addEventListener('visibilitychange', refresh);
-setInterval(refresh, 700);
+setInterval(() => { if (!document.hidden) refresh(); }, 2000);
 })();
 /* =========================================================
 BENTO NOIR home tiles + bottom dock (v6)
@@ -2086,7 +2096,7 @@ ct?.classList.toggle('bn-new', !!un); ct?.classList.toggle('bn-call-mute', callS
 const dot = !!(un || rq) && !callSt.on;
 $('bnChatDot').classList.toggle('hidden', !dot);
 }
-tick(); setInterval(tick, 1000);
+tick(); setInterval(() => { if (!document.hidden) tick(); }, 2000);
 })();
 /* =========================================================
 FRIEND LIST (beside the home button) — only accepted friends
