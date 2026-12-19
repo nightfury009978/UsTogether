@@ -95,3 +95,13 @@ html[data-theme="dark"] .memory-reveal-meta{ color: var(--text-muted); }
 @media (display-mode: window-controls-overlay) {body{ padding-top: env(titlebar-area-height, 0px); box-sizing: border-box; }
  }
 
+/* show / hide password */
+.pw-wrap{ position: relative; display: block; width: 100%; }
+.pw-wrap > input{ width: 100%; padding-right: 50px !important; }
+.pw-eye{ position: absolute; top: 0; bottom: 0; right: 6px; width: 42px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #cdb89a; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pw-eye svg{ width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pw-eye.on{ color: #e3c08d; }
+/* typing is instant: while somebody types, decorative animations and blur rest so every key shows at once */
+html.typing *, html.typing *::before, html.typing *::after{ animation-play-state: paused !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.typing input, html.typing textarea{ transition: none !important; }
+input, textarea{ text-rendering: optimizeSpeed; }
