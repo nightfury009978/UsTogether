@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Outfit:wght@300;400;500;600;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Great+Vibes&family=Quicksand:wght@500;600;700&family=Italiana&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Great+Vibes&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* opening animation: same look as the "Our Space" welcome. It fades itself out with pure CSS, so it can never get stuck. */
 #osStart .ow-intro { grid-area: 1 / 1; }
@@ -34,10 +34,17 @@
 </style>
 </head>
 <body>
-<script>(function(){var h=document.documentElement;try{if((navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4))h.classList.add('lite');}catch(e){}document.addEventListener('visibilitychange',function(){h.classList.toggle('paused',document.hidden);});})();</script>
+<script>(function(){var h=document.documentElement,K='osLite',T='osLiteAt',v=null,at=0;
+try{v=localStorage.getItem(K);at=+localStorage.getItem(T)||0;}catch(e){}
+document.addEventListener('visibilitychange',function(){h.classList.toggle('paused',document.hidden);});
+var weak=false;try{weak=(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);}catch(e){}
+if(weak||v==='1')h.classList.add('lite');
+/* smooth on every phone: measure how fast this phone really draws while the start animation plays (re-checked weekly) and switch to the light mode if it struggles */
+if(v===null||Date.now()-at>6048e5){var n=0,last=0,sum=0;(function f(t){if(last){sum+=t-last;n++;}last=t;if(document.hidden){last=0;}if(n<50){requestAnimationFrame(f);return;}var slow=sum/n>24;try{localStorage.setItem(K,slow?'1':'0');localStorage.setItem(T,Date.now());}catch(e){}h.classList.toggle('lite',slow||weak);})(0);}
+})();</script>
 <!-- Opening animation (shows every time the website is opened) -->
 <div id="osStart" class="ow ow-start t-gold active play" aria-hidden="true">
-<div class="ow-bg"><i></i></div>
+<div class="ow-bg"></div>
 <div class="ow-dust" id="osStartDust"></div>
 <section class="ow-intro">
 <div class="ow-halo"></div>
@@ -256,7 +263,7 @@ Wait 7s...
 <!-- Main App JS (order matters: app.js, features.js, premium.js, notify.js, chat.js) -->
 <!-- Our Space: welcome animation + interface (festival wishes open here) -->
 <div id="osWelcome" class="ow" aria-hidden="true">
-<div class="ow-bg"><i></i></div>
+<div class="ow-bg"></div>
 <div class="ow-dust" id="owDust"></div>
 <div class="ow-fw" id="owFw"></div>
 <button id="owClose" class="ow-x" type="button" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
