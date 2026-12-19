@@ -86,9 +86,6 @@ function pad2(n) { return String(n).padStart(2, '0'); }
 function formatDMY(dateObj) {
 return `${pad2(dateObj.getDate())}/${pad2(dateObj.getMonth() + 1)}/${dateObj.getFullYear()}`;
 }
-function formatDMYShort(dateObj) {
-return `${pad2(dateObj.getDate())}/${pad2(dateObj.getMonth() + 1)}`;
-}
 function formatTimeHM(dateObj) {
 return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
@@ -290,7 +287,6 @@ toast("Couldn't save memory. Try again.", "error");
 // ============================================================
 // TO-DO LIST
 // ============================================================
-const priorityWeight = { high: 0, medium: 1, low: 2 };
 let allTodos = [];
 async function checkAndResetDailyTodos() {
 const todayKey = getTodayDateKey();
@@ -357,19 +353,6 @@ console.error("Error adding todo:", e);
 toast("Couldn't add task. Try again.", "error");
 }
 });
-}
-function formatDueDate(dueDateStr) {
-if (!dueDateStr) return null;
-const due = new Date(dueDateStr + 'T00:00:00');
-const today = new Date();
-today.setHours(0, 0, 0, 0);
-const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
-let label;
-if (diffDays === 0) label = 'Due today';
-else if (diffDays === 1) label = 'Due tomorrow';
-else if (diffDays < 0) label = `Overdue · ${due.toLocaleDateString()}`;
-else label = `Due ${due.toLocaleDateString()}`;
-return { label, overdue: diffDays < 0 };
 }
 function buildTaskCard(docId, data) {
 const card = document.createElement('div');
