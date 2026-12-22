@@ -30,6 +30,120 @@
 #osStart { z-index: 1000; animation: osStartOut .9s ease 5s forwards; }
 @keyframes osStartOut { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 .confirm-timer-wrap { margin: 20px 0; }
+
+/* GOLDEN DAWN — premium sunrise intro; intentionally no particle layer */
+#osStart.ow-start {
+    z-index: 10000;
+    overflow: hidden;
+    background: #080604;
+}
+#osStart.ow-start .ow-bg {
+    background:
+        radial-gradient(ellipse 85% 48% at 50% 75%, rgba(176,105,35,.30), transparent 75%),
+        linear-gradient(180deg, #080604 0%, #100a06 48%, #211307 78%, #080604 100%);
+}
+#osStart.ow-start .ow-bg::before {
+    display: block !important;
+    inset: 0;
+    background: radial-gradient(ellipse 65% 45% at 50% 76%, rgba(255,177,76,.23), transparent 75%);
+    animation: gdLight 5s ease-in-out infinite alternate;
+}
+#osStart.ow-start .ow-bg::after {
+    display: block !important;
+    opacity: 1;
+    background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,.15) 100%);
+}
+.gd-sunrise {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+.gd-sun {
+    position: absolute;
+    left: 50%;
+    bottom: 25%;
+    width: clamp(90px, 25vw, 145px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 40% 35%, #fff9dc 0%, #ffe5a0 28%, #ffb94f 65%, #d77b28 100%);
+    box-shadow: 0 0 35px rgba(255,191,94,.55), 0 0 100px rgba(255,155,48,.28);
+    animation: gdSunRise 3.5s ease-out both;
+}
+.gd-horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 25%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,194,105,.65), transparent);
+    box-shadow: 0 0 20px rgba(255,174,71,.5);
+}
+.gd-water {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 25%;
+    background: linear-gradient(180deg, rgba(194,119,45,.13), rgba(8,6,4,.92));
+}
+.gd-water::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 45%;
+    height: 100%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, rgba(255,196,105,.35), rgba(255,177,76,.08) 45%, transparent);
+    filter: blur(12px);
+}
+#osStart.ow-start .ow-halo {
+    display: block !important;
+    opacity: .75;
+}
+#osStart .ow-intro {
+    position: relative;
+    z-index: 3;
+}
+#osStart .ow-welcome {
+    color: #f7dfb4;
+}
+#osStart .ow-title {
+    font-family: 'Bodoni Moda', 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(3rem, 14vw, 4.8rem);
+    font-weight: 500;
+    letter-spacing: -.035em;
+}
+#osStart .ow-title span {
+    filter: drop-shadow(0 0 18px rgba(255,197,115,.35));
+}
+#osStart .ow-tag {
+    color: #f3d6a6;
+}
+#osStart .ow-sub {
+    color: rgba(255,236,205,.75);
+}
+@keyframes gdLight {
+    from { opacity: .55; }
+    to { opacity: 1; }
+}
+@keyframes gdSunRise {
+    from { opacity: .35; transform: translate(-50%, 35px) scale(.78); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+#osStart .ow-dust {
+    display: none !important;
+}
+@media (max-width: 480px) {
+    #osStart .ow-title { font-size: clamp(2.8rem, 14vw, 4.1rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #osStart.ow-start .ow-bg::before,
+    #osStart .gd-sun { animation: none !important; }
+}
+
 </style>
 </head>
 <body>
@@ -41,10 +155,14 @@ if(weak||v==='1')h.classList.add('lite');
 /* smooth on every phone: measure how fast this phone really draws while the start animation plays (re-checked weekly) and switch to the light mode if it struggles */
 if(v===null||Date.now()-at>6048e5){var n=0,last=0,sum=0;(function f(t){if(last){sum+=t-last;n++;}last=t;if(document.hidden){last=0;}if(n<50){requestAnimationFrame(f);return;}var slow=sum/n>24;try{localStorage.setItem(K,slow?'1':'0');localStorage.setItem(T,Date.now());}catch(e){}h.classList.toggle('lite',slow||weak);})(0);}
 })();</script>
-<!-- Opening animation (shows every time the website is opened) -->
+<!-- Golden Dawn opening animation: clean sunrise, no floating particles -->
 <div id="osStart" class="ow ow-start t-gold active play" aria-hidden="true">
 <div class="ow-bg"></div>
-<div class="ow-dust" id="osStartDust"></div>
+<div class="gd-sunrise" aria-hidden="true">
+<div class="gd-sun"></div>
+<div class="gd-horizon"></div>
+<div class="gd-water"></div>
+</div>
 <section class="ow-intro">
 <div class="ow-halo"></div>
 <div class="ow-welcome">Welcome to</div>
@@ -62,9 +180,6 @@ if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
 s.addEventListener('animationend', function (e) {
   if (e.animationName === 'osStartOut') s.remove();
 });
-var g = ['✦', '·', '✧'], h = '';
-for (var i = 0; i < 30; i++) h += '<i style="--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (8 + Math.random() * 14).toFixed(0) + 'px;--t:' + (7 + Math.random() * 8).toFixed(1) + 's;--dl:' + (-Math.random() * 12).toFixed(1) + 's;--sw:' + ((Math.random() - .5) * 60).toFixed(0) + 'px">' + g[(Math.random() * 3) | 0] + '</i>';
-document.getElementById('osStartDust').innerHTML = h;
 })();
 </script>
 <!-- Toast Notifications -->
@@ -335,3 +450,5 @@ setTimeout(show, 15000);
 <script type="module" src="chat.js"></script>
 </body>
 </html>
+
+
