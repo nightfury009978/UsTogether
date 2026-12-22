@@ -738,7 +738,8 @@ reqFrom: [], reqTo: [], friends: [], incoming: [], outgoing: [],
 profiles: new Map(), watch: new Map(), chats: new Map(), active: null, msgDocs: [], unsubs: [], unsubMsgs: null, listening: false, warned: false,
 celebrated: new Set(), search: '', sig: '',
 presence: new Map(), gotTo: false, chatsReady: false,
-sel: new Set(), typeUntil: new Map(), typeStamp: new Map()
+sel: new Set(), typeUntil: new Map(), typeStamp: new Map(),
+reply: null, edit: null
 };
 let hbTimer = null, presenceBound = false;
 let typeLast = 0, typeOff = null; // typing indicator (sender side)
@@ -902,7 +903,7 @@ teardown(); state.uid = u.uid; state.bootP = boot();
 function teardown() {
 state.unsubs.forEach((f) => f()); state.watch.forEach((f) => f()); state.unsubMsgs?.(); Object.assign(state, { uid: null, profile: null, private: null, priv: null, nick: {}, bootErr: false, staleKey: false, keyOk: false, reqFrom: [], reqTo: [], friends: [], incoming: [], outgoing: [], unsubs: [], unsubMsgs: null, listening: false, warned: false, selecting: false, active: null, msgDocs: [], sig: '', gotTo: false, chatsReady: false });
 clearInterval(hbTimer); hbTimer = null;
-myPubSeen = null; pubDoc.clear(); privRaw.clear(); privProf.clear(); pubSigs = null; privReady = false; reqSeen.f = reqSeen.t = false; state.profiles.clear(); state.presence.clear(); state.typeUntil.clear(); state.typeStamp.clear(); state.sel.clear(); state.watch.clear(); state.chats.clear(); state.celebrated.clear(); keyCache.clear();
+myPubSeen = null; pubDoc.clear(); privRaw.clear(); privProf.clear(); pubSigs = null; privReady = false; pendingPatch = null; pubBusy = false; pubAgain = false; pubForce = false; try { vp.a.pause(); vp.id = null; } catch {} try { media.forEach((u) => URL.revokeObjectURL(u)); media.clear(); } catch {} try { if (typeof stopCallListener === 'function') stopCallListener(); } catch {} reqSeen.f = reqSeen.t = false; state.profiles.clear(); state.presence.clear(); state.typeUntil.clear(); state.typeStamp.clear(); state.sel.clear(); state.watch.clear(); state.chats.clear(); state.celebrated.clear(); keyCache.clear();
 closeChat(); closeCongrats(); updateBadges(); }
 /* A device that still holds an OLD key (the key was reset on another phone/browser) would encrypt with the wrong key and make every message unreadable.
    A small "probe" saved with my account proves which key is current; a device whose key doesn't match is asked for the passphrase again. */
@@ -1201,7 +1202,7 @@ if (app.classList.contains('active') && state.active === uid && !document.hidden
 let body = 'New message';
 try {
 const m = (await getDocs(query(collection(D(), 'chats', cid, 'messages'), orderBy('at', 'desc'), limit(1)))).docs[0]?.data();
-if (m) { const p = await decJSON(await sharedKey(uid), m.iv, m.ct); body = p.k === 't' ? p.x.slice(0, 90) : p.k === 'img' ? '📷 Photo' : p.k === 'vid' ? '🎞️ Video' : '🎤 Voice message'; }
+if (m) { const p = await decJSON(await sharedKey(uid), m.iv, m.ct); body = p.k === 't' ? p.x.slice(0, 90) : p.k === 'img' ? '📷 Photo' : p.k === 'vid' ? '🎞️ Video' : p.k === 'file' ? `📄 ${p.nm || 'File'}` : '🎤 Voice message'; }
 } catch {}
 window.OSNotify?.push({ icon: '💬', title: displayName(uid), body, key: 'chat:' + cid, onTap: async () => { await openChat(); openConversation(uid); } });
 }
@@ -1738,7 +1739,7 @@ const boxes = [...sheetBody.querySelectorAll('input[type=checkbox]')], go = $('r
 boxes.forEach((b) => b.onchange = () => { const n = boxes.filter((x) => x.checked).length; go.disabled = !n; go.textContent = n ? `Remove selected (${n})` : 'Remove selected'; });
 go.onclick = async () => { const ids = boxes.filter((b) => b.checked).map((b) => b.value);
 if (!ids.length || !confirm(`Remove ${ids.length} friend${ids.length > 1 ? 's' : ''}?`)) return;
-try { await Promise.all(ids.map((u) => deleteDoc(doc(D(), 'chatRequests', state.friends.find((f) => f.uid === u).req.id)))); toast('Removed', 'success'); closeSheet(); }
+try { await Promise.all(ids.map((u) => deleteDoc(doc(D(), 'chatRequests', state.friends.find((f) => f.uid === u)?.req?.id)))); toast('Removed', 'success'); closeSheet(); }
 catch { toast('Couldn’t remove', 'error'); }
 };
 }
@@ -2179,7 +2180,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('#frMenu') && 
 $('frRmGo').onclick = async () => {
 const ids = [...rmSel].filter((u) => state.friends.some((f) => f.uid === u)); if (!ids.length) return;
 if (!confirm(`Remove ${ids.length} friend${ids.length > 1 ? 's' : ''}?`)) return;
-try { await Promise.all(ids.map((u) => deleteDoc(doc(D(), 'chatRequests', state.friends.find((f) => f.uid === u).req.id)))); toast('Removed', 'success'); exitRm(); }
+try { await Promise.all(ids.map((u) => deleteDoc(doc(D(), 'chatRequests', state.friends.find((f) => f.uid === u)?.req?.id)))); toast('Removed', 'success'); exitRm(); }
 catch { toast('Couldn’t remove', 'error'); }
 };
 window.OSBack?.add(rmBar, exitRm, () => rmMode);
@@ -2210,6 +2211,7 @@ VOICE CALLS — WebRTC audio, the two phones find each other through Firestore (
    sealed with your private chat key before it touches Firestore. */
 /* Optional relay for networks that block direct calls. Leave empty to stay STUN-only.
    To use one, paste your own server here, e.g. { urls: 'turn:your.server:3478', username: '…', credential: '…' } */
+const TURN_SERVERS = [];
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, ...TURN_SERVERS], iceCandidatePoolSize: 2, bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' };
 const sealC = async (uid, obj) => { const { iv, ct } = await encJSON(await sharedKey(uid), obj); return { iv, ct }; };
 const openC = async (uid, o) => decJSON(await sharedKey(uid), o.iv, o.ct);
@@ -2219,7 +2221,7 @@ const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500l5 4v-13l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg>';
 document.body.insertAdjacentHTML('beforeend', '<div id="callPill" class="call-pill" role="button" aria-label="Return to call"><span class="cpl-ic">' + PH + '</span><b id="cpillTime">00:00</b><small id="cpillSub"></small></div>');
 document.body.insertAdjacentHTML('beforeend', '<div id="callUI" aria-hidden="true"><button id="callBack" class="cl-back" type="button" aria-label="Back">' + IC.back(22) + '</button><div class="cl-bg"><i></i><i></i><i></i></div><div id="callWave"></div><div class="cl-top"><h2 id="callName"></h2><p class="call-state" id="callState"></p></div><div class="cl-mid"><div class="cl-av" id="callAv"><span id="callInit"></span></div></div><div class="cl-acts" id="callActs"></div><audio id="callAudio" autoplay playsinline></audio></div>');
-const call = { min: false, id: null, pc: null, stream: null, role: null, uid: null, unsubs: [], t0: 0, tick: 0, upd: null, ringTo: 0, dropTo: 0, weak: false, ring: null, muted: false, spk: true, accepting: false, queue: [], incoming: null };
+const call = { min: false, id: null, pc: null, stream: null, role: null, uid: null, unsubs: [], t0: 0, tick: 0, upd: null, ringTo: 0, dropTo: 0, connTo: 0, weak: false, hold: false, ring: null, muted: false, spk: true, accepting: false, queue: [], incoming: null };
 const callDoc = (id) => doc(D(), 'calls', id);
 /* keep the screen awake and the audio playing for the whole call */
 let wake = null;
