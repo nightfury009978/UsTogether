@@ -2149,7 +2149,13 @@ if (fr.length) fr.forEach(({ uid }) => items.push({ k: 'fr:' + uid, html: friend
 else items.push({ k: 'empty', html: '<div class="fp-empty"><span>💫</span><b>No friends yet</b><i>Add a friend from Chat. When they accept, they show up here.</i></div>' });
 setList(list, items, true);
 }
-function dockSet(id) { ['dkHome', 'dkFr', 'dkPost'].forEach((b) => $(b)?.classList.toggle('on', b === id)); document.body.classList.toggle('dock-up', id !== 'dkHome'); }
+function dockSet(id) {
+  ['dkHome', 'dkAura', 'dkFr', 'dkPost'].forEach((b) =>
+    $(b)?.classList.toggle('on', b === id)
+  );
+  document.body.classList.toggle('dock-up', id !== 'dkHome');
+}
+window.OSDock = dockSet;
 function openFriends() {
 closePost();
 frPage.classList.add('active'); dockSet('dkFr'); frPage.setAttribute('aria-hidden', 'false');
