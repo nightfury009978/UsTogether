@@ -267,50 +267,81 @@ html.vplay *, html.typing *, html.lite *{ backdrop-filter: none !important; -web
 .bdg-open{ display: flex; align-items: center; gap: 6px; margin: 12px 0 0 auto; padding: 5px 8px 5px 14px; border-radius: 999px; border: 1px solid rgba(227,192,141,.4); background: rgba(227,192,141,.1); color: #e9cd9f; font: 700 .72rem 'Outfit', sans-serif; letter-spacing: .04em; cursor: pointer; }
 .bdg-open b{ font-size: 1.3rem; line-height: 1; transition: transform .22s; }
 .bdg-box.open .bdg-open b{ transform: rotate(90deg); }
+/* ==========================================
+   OUR SPACE — GOLDEN DAWN START ANIMATION
+   No floating particles
+========================================== */
 
-/* =========================================
-   GOLDEN DAWN — CLEAN START ANIMATION
-   No floating particles or dust
-========================================= */
+/* Warm sunrise background */
+.ow-bg {
+    background:
+        radial-gradient(
+            ellipse 85% 55% at 50% 78%,
+            rgba(218, 155, 75, 0.38) 0%,
+            rgba(128, 78, 37, 0.22) 32%,
+            rgba(35, 20, 12, 0.4) 65%,
+            #080604 100%
+        ),
+        linear-gradient(
+            180deg,
+            #080604 0%,
+            #1c1009 55%,
+            #3a2111 100%
+        ) !important;
+}
 
-/* Completely remove floating particles */
-.ow .ow-dust {
+/* Remove all floating particles and particle effects */
+.ow-dust,
+.ow-fw {
     display: none !important;
 }
 
-/* Restore elegant golden light rays */
-.ow:not(.t-xmas) .ow-bg::before {
-    display: block;
-}
-
-/* Keep the soft golden background glow */
-.ow:not(.t-xmas) .ow-bg::after {
-    display: block;
-}
-
-/* Restore the central golden halo */
-.ow:not(.t-xmas) .ow-halo {
-    display: block;
-}
-
-/* Keep the animation smooth on smaller screens */
+/* Remove particle-generated background effects */
 .ow-bg::before {
-    pointer-events: none;
+    display: none !important;
 }
 
-.ow-intro,
-.ow-stage {
-    will-change: opacity, transform;
+/* Keep a soft golden sunrise glow */
+.ow-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background:
+        radial-gradient(
+            ellipse 55% 35% at 50% 75%,
+            rgba(255, 190, 95, 0.24),
+            transparent 75%
+        );
+    transition: opacity 1.5s ease;
 }
 
-/* Respect reduced-motion accessibility settings */
+.ow.revealed .ow-bg::after {
+    opacity: 1;
+}
+
+/* Keep the premium title reveal */
+.ow-title span {
+    filter: drop-shadow(0 0 22px rgba(233, 191, 143, 0.5));
+}
+
+/* Soft golden halo */
+.ow-halo {
+    background:
+        radial-gradient(
+            circle,
+            rgba(255, 207, 130, 0.28),
+            rgba(227, 160, 85, 0.10) 45%,
+            transparent 70%
+        );
+}
+
+/* Keep animations smooth */
 @media (prefers-reduced-motion: reduce) {
-    .ow .ow-bg::before,
-    .ow .ow-halo,
-    .ow .ow-title span,
-    .ow .ow-glint,
-    .ow .ow-rule,
-    .ow .ow-tag {
+    .ow *,
+    .ow *::before,
+    .ow *::after {
         animation: none !important;
+        transition-duration: 0.01ms !important;
     }
 }
