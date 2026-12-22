@@ -1,4 +1,3 @@
-
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import { doc, setDoc, getDoc, collection, onSnapshot, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -837,7 +836,7 @@ function activeSpecial() {
 }
 
 const FX = { cv: null, ctx: null, dpr: 1, w: 0, h: 0, raf: 0, on: false, key: null, hitAt: 0, spawnAt: 0, last: 0, chkAt: 0, comets: [], dust: [], amb: [], tgt: null, blk: false, dirty: false, spr: null, pool: [] };
-const BLOCKERS = '#auraPage.active,#osStart,#menuDrawer.active,#todoBottomSheet.active,#todoHistoryBottomSheet.active,#storyBottomSheet.active,#memNotes.active,#osWelcome.active,#frPage.active,#postPage.active,#chatApp.active,#authOverlay.active';
+const BLOCKERS = '#osStart,#menuDrawer.active,#todoBottomSheet.active,#todoHistoryBottomSheet.active,#storyBottomSheet.active,#memNotes.active,#osWelcome.active,#frPage.active,#postPage.active,#chatApp.active,#authOverlay.active';
 
 function fxSprites() {
   if (FX.spr) return FX.spr;
@@ -1069,6 +1068,3 @@ function closeSpace() {
 if (O()) { O().openSpace = openSpace; O().closeSpace = closeSpace; }
 $('owClose')?.addEventListener('click', closeSpace);
 $('owGift')?.addEventListener('click', owReveal);
-
-
-
