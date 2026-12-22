@@ -267,3 +267,50 @@ html.vplay *, html.typing *, html.lite *{ backdrop-filter: none !important; -web
 .bdg-open{ display: flex; align-items: center; gap: 6px; margin: 12px 0 0 auto; padding: 5px 8px 5px 14px; border-radius: 999px; border: 1px solid rgba(227,192,141,.4); background: rgba(227,192,141,.1); color: #e9cd9f; font: 700 .72rem 'Outfit', sans-serif; letter-spacing: .04em; cursor: pointer; }
 .bdg-open b{ font-size: 1.3rem; line-height: 1; transition: transform .22s; }
 .bdg-box.open .bdg-open b{ transform: rotate(90deg); }
+
+/* =========================================
+   GOLDEN DAWN — CLEAN START ANIMATION
+   No floating particles or dust
+========================================= */
+
+/* Completely remove floating particles */
+.ow .ow-dust {
+    display: none !important;
+}
+
+/* Restore elegant golden light rays */
+.ow:not(.t-xmas) .ow-bg::before {
+    display: block;
+}
+
+/* Keep the soft golden background glow */
+.ow:not(.t-xmas) .ow-bg::after {
+    display: block;
+}
+
+/* Restore the central golden halo */
+.ow:not(.t-xmas) .ow-halo {
+    display: block;
+}
+
+/* Keep the animation smooth on smaller screens */
+.ow-bg::before {
+    pointer-events: none;
+}
+
+.ow-intro,
+.ow-stage {
+    will-change: opacity, transform;
+}
+
+/* Respect reduced-motion accessibility settings */
+@media (prefers-reduced-motion: reduce) {
+    .ow .ow-bg::before,
+    .ow .ow-halo,
+    .ow .ow-title span,
+    .ow .ow-glint,
+    .ow .ow-rule,
+    .ow .ow-tag {
+        animation: none !important;
+    }
+}
