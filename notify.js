@@ -1,3 +1,4 @@
+
 import { collection, query, orderBy, limit, onSnapshot, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
@@ -114,7 +115,7 @@ function slide(it) {
 
 /* Pop-ups appear in the empty space between "Our Space" and "Our Sacred Diary" on the home screen.
    Anywhere else (chat, sheets, scrolled down) they fall back to the top of the screen. */
-const BLOCK = '#menuDrawer.active,#todoBottomSheet.active,#todoHistoryBottomSheet.active,#storyBottomSheet.active,#memNotes.active,#osWelcome.active,#postPage.active,#frPage.active,#chatApp.active,#moodPickerPopup.active,#memoryRevealOverlay.active';
+const BLOCK = '#auraPage.active,#menuDrawer.active,#todoBottomSheet.active,#todoHistoryBottomSheet.active,#storyBottomSheet.active,#memNotes.active,#osWelcome.active,#postPage.active,#frPage.active,#chatApp.active,#moodPickerPopup.active,#memoryRevealOverlay.active';
 
 function relocate() {
   if (!deckEl) return;
@@ -352,3 +353,5 @@ function start() {
     aFirst = false;
   }, err));
 }
+
+
