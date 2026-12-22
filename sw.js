@@ -1,7 +1,7 @@
-const CACHE = 'our-space-v43';
+const CACHE = 'our-space-v44';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './features.js', './features.css',
-  './premium.js', './chat.css', './chat.js', './notify.js', './aura.js', './aura.css', './manifest.json',
+  './premium.js', './chat.css', './chat.js', './notify.js', './manifest.json',
   './icons/launchericon-192x192.png', './icons/launchericon-512x512.png', './icons/launchericon-96x96.png'
 ];
 
@@ -133,6 +133,3 @@ self.addEventListener('widgetuninstall', () => {});
 self.addEventListener('widgetclick', (e) => {
   if (e.action === 'open') e.waitUntil(self.clients.openWindow('./index.html'));
 });
-
-
-
