@@ -8,7 +8,7 @@
   "start_url": "./index.html?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "tabbed", "standalone", "minimal-ui"],
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#0d0b0a",
   "theme_color": "#0d0b0a",
@@ -23,8 +23,20 @@
     { "src": "icons/launchericon-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Our To-Do List", "short_name": "To-Do", "description": "Open our to-do list", "url": "./index.html?open=todo", "icons": [{ "src": "icons/launchericon-96x96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Friends & Chats", "short_name": "Chats", "description": "Open our chats", "url": "./index.html?open=chats", "icons": [{ "src": "icons/launchericon-96x96.png", "sizes": "96x96", "type": "image/png" }] }
+    {
+      "name": "Our To-Do List",
+      "short_name": "To-Do",
+      "description": "Open our to-do list",
+      "url": "./index.html?open=todo",
+      "icons": [{ "src": "icons/launchericon-96x96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Friends & Chats",
+      "short_name": "Chats",
+      "description": "Open our chats",
+      "url": "./index.html?open=chats",
+      "icons": [{ "src": "icons/launchericon-96x96.png", "sizes": "96x96", "type": "image/png" }]
+    }
   ],
   "share_target": {
     "action": "./index.html?share=1",
