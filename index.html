@@ -10,7 +10,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Our Space">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/launchericon-48x48.png">
 <link rel="apple-touch-icon" href="icons/launchericon-192x192.png">
@@ -19,9 +19,7 @@
 <link rel="stylesheet" href="chat.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Outfit:wght@300;400;500;600;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Great+Vibes&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;0,6..96,700;1,6..96,500&family=Caveat:wght@500;600;700&family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Great+Vibes&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* opening animation: same look as the "Our Space" welcome. It fades itself out with pure CSS, so it can never get stuck. */
 #osStart .ow-intro { grid-area: 1 / 1; }
@@ -30,7 +28,8 @@
 #osStart.play .ow-sub { animation: osSub 1s ease 3.1s forwards; }
 @keyframes osSub { to { opacity: 1; transform: none; } }
 #osStart { z-index: 1000; animation: osStartOut .9s ease 5s forwards; }
-@keyframes osStartOut { to { opacity: 0; visibility: hidden; } }
+@keyframes osStartOut { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+.confirm-timer-wrap { margin: 20px 0; }
 </style>
 </head>
 <body>
@@ -58,7 +57,11 @@ if(v===null||Date.now()-at>6048e5){var n=0,last=0,sum=0;(function f(t){if(last){
 <script>
 (function () {
 var s = document.getElementById('osStart');
+if (!s) return;
 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { s.remove(); return; }
+s.addEventListener('animationend', function (e) {
+  if (e.animationName === 'osStartOut') s.remove();
+});
 var g = ['✦', '·', '✧'], h = '';
 for (var i = 0; i < 30; i++) h += '<i style="--x:' + (Math.random() * 100).toFixed(1) + '%;--s:' + (8 + Math.random() * 14).toFixed(0) + 'px;--t:' + (7 + Math.random() * 8).toFixed(1) + 's;--dl:' + (-Math.random() * 12).toFixed(1) + 's;--sw:' + ((Math.random() - .5) * 60).toFixed(0) + 'px">' + g[(Math.random() * 3) | 0] + '</i>';
 document.getElementById('osStartDust').innerHTML = h;
@@ -69,7 +72,7 @@ document.getElementById('osStartDust').innerHTML = h;
 <!-- Navigation Bar -->
 <nav class="top-nav">
 <div class="nav-brand"><span class="shine-name">Our Personal Diary</span></div>
-<button id="hamburgerBtn" class="hamburger-btn" aria-label="Open Menu">
+<button id="hamburgerBtn" class="hamburger-btn" type="button" aria-label="Open Menu">
 <span></span>
 <span></span>
 <span></span>
@@ -80,7 +83,7 @@ document.getElementById('osStartDust').innerHTML = h;
 <div id="menuDrawer" class="menu-drawer">
 <div class="drawer-header">
 <h3 class="glow-text">Menu</h3>
-<button id="closeDrawerBtn" class="close-drawer" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="closeDrawerBtn" class="close-drawer" type="button" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 </div>
 <div class="dr-groups">
 <section class="dr-group">
@@ -112,12 +115,12 @@ document.getElementById('osStartDust').innerHTML = h;
 <p id="authSub" class="auth-sub">Enter details to unlock our space</p>
 <div class="auth-inputs">
 <input type="text" id="authEmail" placeholder="Username" autocomplete="username">
-<input type="password" id="authPassword" placeholder="Password">
+<input type="password" id="authPassword" placeholder="Password" autocomplete="current-password">
 </div>
-<button id="authSubmitBtn" class="auth-btn">Unlock Space ✨</button>
+<button id="authSubmitBtn" class="auth-btn" type="button">Unlock Space ✨</button>
 <div class="auth-toggle" id="authToggleWrap">
 <span id="authToggleText">Need an account?</span>
-<button id="authToggleBtn">Sign Up</button>
+<button id="authToggleBtn" type="button">Sign Up</button>
 </div>
 </div>
 </div>
@@ -126,13 +129,13 @@ document.getElementById('osStartDust').innerHTML = h;
 <div class="auth-card">
 <h2>Are you sure? ⚠️</h2>
 <p class="auth-sub">Do you want to delete your account permanently? This action cannot be undone.</p>
-<div style="margin: 20px 0;">
+<div class="confirm-timer-wrap">
 <span id="deleteTimerBadge" class="timer-badge">7</span>
 </div>
-<button id="confirmDeleteBtn" class="confirm-delete-btn" disabled>
+<button id="confirmDeleteBtn" class="confirm-delete-btn" type="button" disabled>
 Wait 7s...
 </button>
-<button id="cancelDeleteBtn" class="cancel-btn">Cancel</button>
+<button id="cancelDeleteBtn" class="cancel-btn" type="button">Cancel</button>
 </div>
 </div>
 <!-- Main App Content -->
@@ -162,7 +165,7 @@ Wait 7s...
 <div class="mood-picker pp-tools">
 <button id="moodTriggerBtn" class="mood-trigger-btn" type="button"><span id="moodTriggerEmoji">💖</span> <b id="moodTriggerName">Love</b></button>
 </div>
-<button id="saveBtn" class="shine-btn">Share Memory ✨</button>
+<button id="saveBtn" class="shine-btn" type="button">Share Memory ✨</button>
 </section>
 </div>
 </div>
@@ -244,13 +247,13 @@ Wait 7s...
 <div class="sheet-handle-bar"></div>
 <div class="story-sheet-header">
 <h2>📖 <span class="shine-soft">Our Story Book</span></h2>
-<button id="closeStorySheetBtn" class="close-sheet-btn" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="closeStorySheetBtn" class="close-sheet-btn" type="button" aria-label="Back"><svg class="back-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 </div>
 <div class="story-sheet-content">
 <div class="story-input-box">
 <input type="text" id="storyTitleInput" class="story-title-input glowing-title-input" placeholder="Chapter Title...">
 <textarea id="storyTextInput" class="story-text-area" placeholder="Write a long story or note here..."></textarea>
-<button id="publishStoryBtn" class="story-publish-btn">Add Chapter to Book ✨</button>
+<button id="publishStoryBtn" class="story-publish-btn" type="button">Add Chapter to Book ✨</button>
 </div>
 <div class="stories-feed-header">
 <h3>Chapters</h3>
@@ -260,7 +263,6 @@ Wait 7s...
 </div>
 </div>
 </div>
-<!-- Main App JS (order matters: app.js, features.js, premium.js, notify.js, chat.js) -->
 <!-- Our Space: welcome animation + interface (festival wishes open here) -->
 <div id="osWelcome" class="ow" aria-hidden="true">
 <div class="ow-bg"></div>
@@ -301,6 +303,7 @@ Wait 7s...
 (function () {
 var last = '';
 function note(m) { m = String(m); if (last || /ServiceWorker|sw\.js/i.test(m)) return; last = m.slice(0, 220); } // keep the FIRST real error
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 addEventListener('error', function (e) {
 var t = e.target;
 if (t && t.tagName === 'SCRIPT') note('could not load ' + (t.src || '').split('/').pop());
@@ -311,7 +314,7 @@ function show() {
 if (document.getElementById('bento') || document.getElementById('lgBox')) return;
 var d = document.createElement('div'); d.id = 'lgBox';
 d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:99999;padding:14px 16px;border-radius:18px;background:#1b130d;color:#f3e3c4;border:1px solid rgba(227,192,141,.55);box-shadow:0 14px 40px rgba(0,0,0,.6);font:500 14px/1.45 system-ui,sans-serif';
-d.innerHTML = '<b style="display:block;margin-bottom:4px;color:#ffe3a6">The app has not finished loading</b>' + (last ? '<span style="display:block;margin-bottom:8px;opacity:.8;font-size:12px;word-break:break-word">' + last.replace(/</g, '&lt;') + '</span>' : '<span style="display:block;margin-bottom:8px;opacity:.8;font-size:12px">Slow connection? Give it a moment, or reload fresh.</span>') + '<button id="lgGo" style="border:0;padding:10px 16px;border-radius:12px;font-weight:700;background:#e3b867;color:#1b120c">Reload fresh</button> <button id="lgX" style="border:0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1);color:#f3e3c4">Wait</button>';
+d.innerHTML = '<b style="display:block;margin-bottom:4px;color:#ffe3a6">The app has not finished loading</b>' + (last ? '<span style="display:block;margin-bottom:8px;opacity:.8;font-size:12px;word-break:break-word">' + esc(last) + '</span>' : '<span style="display:block;margin-bottom:8px;opacity:.8;font-size:12px">Slow connection? Give it a moment, or reload fresh.</span>') + '<button id="lgGo" type="button" style="border:0;padding:10px 16px;border-radius:12px;font-weight:700;background:#e3b867;color:#1b120c">Reload fresh</button> <button id="lgX" type="button" style="border:0;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1);color:#f3e3c4">Wait</button>';
 document.body.appendChild(d);
 document.getElementById('lgX').onclick = function () { d.remove(); setTimeout(show, 20000); };
 document.getElementById('lgGo').onclick = function () {
@@ -324,6 +327,7 @@ Promise.all(jobs).catch(function () {}).then(function () { location.reload(); })
 setTimeout(show, 15000);
 })();
 </script>
+<!-- Main App JS (order matters: app.js, features.js, premium.js, notify.js, chat.js) -->
 <script type="module" src="app.js"></script>
 <script type="module" src="features.js"></script>
 <script type="module" src="premium.js"></script>
