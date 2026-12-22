@@ -1,107 +1,87 @@
-:root{ --serif: 'Cormorant Garamond', Georgia, serif; }
-.nav-brand,
-.drawer-header h3,
-.glowing-badge h2,
-.story-sheet-header h2,
-.auth-card h2,
-.mood-popup-header,
-.anniv-num{
-  font-family: var(--serif);
-  letter-spacing: .01em;
+/* Fallback tokens & core overrides when premium.css is loaded standalone */
+:root {
+  --bg-page: linear-gradient(180deg, #fff5f2 0%, #fdeee8 100%);
+  --surface: #ffffff;
+  --surface-soft: #fff9f6;
+  --card-border: #f3ddd4;
+  --accent: #cf9b7a;
+  --accent-dark: #a06844;
+  --accent-light: #f6e4d8;
+  --text-primary: #4a3628;
+  --text-muted: #b39684;
+  --text-faint: #ddc4b6;
+  --shadow-soft: 0 10px 26px rgba(207, 155, 122, 0.15);
+  --shadow-card: 0 4px 14px rgba(207, 155, 122, 0.12);
+  --danger: #e2718a;
+  --success: #6fb98f;
+  --warning: #e0a63c;
+  --serif: 'Cormorant Garamond', Georgia, serif;
 }
-.nav-brand{ font-size: 1.5rem; font-weight: 700; }
-.glowing-badge h2{ font-size: 1.6rem; font-weight: 700; }
-.story-sheet-header h2{ font-size: 1.5rem; font-weight: 700; }
-.auth-card h2{ font-size: 2rem; font-weight: 700; }
-.mood-popup-header{ font-size: 1.3rem; font-weight: 600; }
-.anniv-num{ font-size: 2.1rem; font-weight: 700; }
-.subtitle{ font-family: var(--serif); font-style: italic; font-size: 1.05rem; letter-spacing: .02em; }
-.memory-reveal-text{ font-family: var(--serif); font-size: 1.25rem; font-weight: 600; line-height: 1.45; }
-.story-sheet-header .shine-name,
-.drawer-header .shine-name{
-  background: none; -webkit-text-fill-color: currentColor; color: var(--accent-dark); animation: none;
+
+@media (display-mode: window-controls-overlay) {
+  body {
+    padding-top: env(titlebar-area-height, 0px);
+    box-sizing: border-box;
+  }
 }
-.card{
-  border-radius: 26px;
-  box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 14px 34px rgba(160,104,68,.13);
-}
-.top-nav{ border-bottom: 1px solid var(--card-border); box-shadow: 0 6px 20px rgba(160,104,68,.06); }
-.shine-btn{ letter-spacing: .02em; }
-.memory-reveal-overlay{
-  transition: opacity .35s ease .08s, visibility 0s linear .5s;
-}
-.memory-reveal-overlay.active{
-  transition: opacity .25s ease, visibility 0s;
-}
-.memory-reveal-bubble{
+
+/* Show / hide password */
+.pw-wrap {
   position: relative;
-  transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(.06);
-  opacity: 0;
-  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;      
-  transition: transform .5s cubic-bezier(.55,.05,.7,.4),
-              opacity .38s ease .12s,
-              border-radius .5s ease;
-  background: radial-gradient(circle at 30% 24%, #fff 0%, var(--accent-light) 60%, rgba(207,155,122,.55) 130%);
+  display: block;
+  width: 100%;
 }
-.memory-reveal-overlay.active .memory-reveal-bubble{
-  transform: none;
-  opacity: 1;
-  border-radius: 50%;
-  transition: transform .7s cubic-bezier(.34,1.56,.64,1),    
-              opacity .2s ease,
-              border-radius .7s ease;
-}
-.memory-reveal-bubble::after{
-  content: ''; position: absolute; top: 9%; left: 17%; width: 26%; height: 14%;
-  border-radius: 50%; background: rgba(255,255,255,.8); transform: rotate(-30deg); filter: blur(1.5px);
-  pointer-events: none;
-}
-html[data-theme="dark"] .memory-reveal-bubble{
-  background: radial-gradient(circle at 30% 24%, #5a4435 0%, #3a2b22 65%, #2a1f1a 130%);
-}
-html[data-theme="dark"] .memory-reveal-text{ color: var(--text-primary); }
-html[data-theme="dark"] .memory-reveal-meta{ color: var(--text-muted); }
-.menu-drawer{ width: min(330px, 86vw); padding: 22px 18px 28px; }
-.drawer-header{ padding-bottom: 12px; margin-bottom: 14px; }
-.drawer-header h3{ font-size: 1.9rem; font-weight: 600; color: var(--text-primary); }
-.drawer-items{
-  gap: 0; background: var(--surface-soft);
-  border: 1px solid var(--card-border); border-radius: 18px; overflow: hidden;
-}
-.drawer-items li{
-  padding: 12px 14px; gap: 12px; justify-content: flex-start;
-  background: transparent; border: none; border-radius: 0;
-  border-bottom: 1px solid var(--card-border);
-  font-size: .94rem; font-weight: 500; color: var(--text-primary);
-  transform: none;
-}
-.drawer-items li:last-child{ border-bottom: none; }
-.drawer-items li:hover, .drawer-items li:active{
-  background: var(--accent-light); border-color: var(--card-border); transform: none;
-}
-.di-icon{
-  width: 32px; height: 32px; flex: none; display: grid; place-items: center;
-  border-radius: 10px; background: var(--surface); border: 1px solid var(--card-border);
-  font-size: 1rem; line-height: 1;
-}
-.di-label{ flex: 1; }
-.drawer-items .chevron{ font-size: 1.3rem; opacity: .7; }
-.auth-card{ border-radius: 28px; box-shadow: 0 20px 50px rgba(160,104,68,.2); }
-.toast{ font-family: 'Plus Jakarta Sans', sans-serif; }
-:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 
+.pw-wrap > input {
+  width: 100%;
+  padding-right: 50px;
+}
 
+.pw-eye {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 6px;
+  width: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #cdb89a;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 
-@media (display-mode: window-controls-overlay) {body{ padding-top: env(titlebar-area-height, 0px); box-sizing: border-box; }
- }
+.pw-eye svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-/* show / hide password */
-.pw-wrap{ position: relative; display: block; width: 100%; }
-.pw-wrap > input{ width: 100%; padding-right: 50px !important; }
-.pw-eye{ position: absolute; top: 0; bottom: 0; right: 6px; width: 42px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #cdb89a; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.pw-eye svg{ width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.pw-eye.on{ color: #e3c08d; }
-/* typing is instant: while somebody types, decorative animations and blur rest so every key shows at once */
-html.typing *, html.typing *::before, html.typing *::after{ animation-play-state: paused !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-html.typing input, html.typing textarea{ transition: none !important; }
-input, textarea{ text-rendering: optimizeSpeed; }
+.pw-eye.on {
+  color: #e3c08d;
+}
+
+/* Typing fast-path: pause decorative animations & blur while typing */
+html.typing *,
+html.typing *::before,
+html.typing *::after {
+  animation-play-state: paused;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.typing input,
+html.typing textarea {
+  transition: none;
+}
+
+input,
+textarea {
+  text-rendering: optimizeSpeed;
+}
