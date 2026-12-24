@@ -944,7 +944,7 @@ async function deleteMyData(uid) {
   }
   await wipe([...partners].map((p) => doc(db, 'chatProfiles', `${uid}_${p}`)));
   await wipe((await all(collection(db, 'usernames'), where('uid', '==', uid))).map((x) => x.ref));
-  await wipe(['badges', 'chatPrivate', 'chatPresence', 'chatUsers'].map((c) => doc(db, c, uid)));
+  await wipe(['vaultUser', 'badges', 'chatPrivate', 'chatPresence', 'chatUsers'].map((c) => doc(db, c, uid)));
 }
 
 confirmBtn?.addEventListener('click', async () => {
@@ -987,3 +987,5 @@ window.OS = {
   openStory: openStoryModal,
   openTodoHistory: openTodoHistoryModal
 };
+
+
