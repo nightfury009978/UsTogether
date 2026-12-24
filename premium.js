@@ -225,8 +225,8 @@ if ($('settingsList')) new MutationObserver(dropPin).observe($('settingsList'), 
 /* ---------- show / hide password ---------- */
 (function () {
   const SVG = (extra) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${extra || ''}</svg>`;
-  const HIDDEN = SVG('<path d="M3 3l18 18"/>');
-  const SHOWN = SVG();
+  const HIDDEN = SVG(); // plain eye: letters are hidden
+  const SHOWN = SVG('<path d="M3 3l18 18"/>'); // crossed eye: letters are visible
 
   function wrap(inp) {
     if (!inp || inp.__pw || !inp.parentNode) return;
@@ -244,15 +244,17 @@ if ($('settingsList')) new MutationObserver(dropPin).observe($('settingsList'), 
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'pw-eye';
-    b.innerHTML = HIDDEN;
-    b.setAttribute('aria-label', 'Show password');
+    const startShown = inp.type !== 'password';
+    b.innerHTML = startShown ? SHOWN : HIDDEN;
+    b.classList.toggle('on', startShown);
+    b.setAttribute('aria-label', startShown ? 'Hide text' : 'Show text');
     b.addEventListener('pointerdown', (e) => e.preventDefault());
     b.addEventListener('click', () => {
       const show = inp.type === 'password';
       inp.type = show ? 'text' : 'password';
       b.innerHTML = show ? SHOWN : HIDDEN;
       b.classList.toggle('on', show);
-      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      b.setAttribute('aria-label', show ? 'Hide text' : 'Show text');
     });
     w.appendChild(b);
     if (had) inp.focus({ preventScroll: true });
@@ -271,6 +273,7 @@ if ($('settingsList')) new MutationObserver(dropPin).observe($('settingsList'), 
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
   scan(document);
+  wrap(document.getElementById('authEmail'));
 })();
 
 /* ---------- typing + video smoothness ---------- */
