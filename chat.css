@@ -640,3 +640,8 @@ body.chat-open > *:not(#chatApp):not(.ntf-wrap), body.chat-open > *:not(#chatApp
 .kb.open{ animation: none; }
 }
 html.lite .bn-tile::before, html.lite .kb::before, html.lite .kbp::before{ animation: none !important; }
+
+/* still (non-moving) shine on every side of the dashboard boxes */
+.bn-tile{ border: 0 !important; }
+.bn-tile::before{ left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; transform: none; will-change: auto; animation: none !important;
+background: linear-gradient(135deg, #fff4d2 0%, #e3c08d 22%, #9a7250 50%, #e3c08d 78%, #fff4d2 100%); }
