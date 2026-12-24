@@ -1,7 +1,7 @@
-const CACHE = 'our-space-v45';
+const CACHE = 'our-space-v47';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './features.js', './features.css',
-  './premium.js', './premium.css', './chat.css', './chat.js', './notify.js', './manifest.json',
+  './premium.js', './premium.css', './bookvault.js', './bookvault.css', './chat.css', './chat.js', './notify.js', './manifest.json',
   './icons/launchericon-192x192.png', './icons/launchericon-512x512.png', './icons/launchericon-96x96.png'
 ];
 
