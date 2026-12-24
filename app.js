@@ -923,14 +923,50 @@ cancelBtn?.addEventListener('click', () => {
   deleteModal?.classList.remove('active');
 });
 
+async function deleteMyData(uid) {
+  const { getDocs, where, doc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+  const all = async (...q) => (await getDocs(query(...q))).docs;
+  const wipe = async (refs) => { for (const r of refs) await deleteDoc(r); };
+  const partners = new Set();
+
+  for (const d of await all(collection(db, 'chats'), where('members', 'array-contains', uid))) {
+    d.data().members.forEach((m) => m !== uid && partners.add(m));
+    // only what this person sent; the friend's own messages stay
+    for (const sub of ['blobs', 'messages']) {
+      await wipe((await all(collection(db, 'chats', d.id, sub), where('from', '==', uid))).map((x) => x.ref));
+    }
+  }
+  for (const [mine, other] of [['from', 'to'], ['to', 'from']]) {
+    for (const d of await all(collection(db, 'chatRequests'), where(mine, '==', uid))) {
+      partners.add(d.data()[other]);
+      await deleteDoc(d.ref);
+    }
+  }
+  await wipe([...partners].map((p) => doc(db, 'chatProfiles', `${uid}_${p}`)));
+  await wipe((await all(collection(db, 'usernames'), where('uid', '==', uid))).map((x) => x.ref));
+  await wipe(['badges', 'chatPrivate', 'chatPresence', 'chatUsers'].map((c) => doc(db, c, uid)));
+}
+
 confirmBtn?.addEventListener('click', async () => {
   if (confirmBtn.disabled || !auth.currentUser) return;
+  const user = auth.currentUser;
+  // Firebase only deletes a login after a recent sign-in, so check before wiping anything
+  if (Date.now() - Date.parse(user.metadata.lastSignInTime) > 4 * 60 * 1000) {
+    toast("Please log out, log back in, then delete within 4 minutes.", "error");
+    return;
+  }
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = 'Deleting your data...';
   try {
-    await deleteUser(auth.currentUser);
+    await deleteMyData(user.uid);
+    await deleteUser(user);
     toast("Account permanently deleted.", "success");
     deleteModal?.classList.remove('active');
-  } catch {
-    toast("Security limit: Please log out and log back in before deleting your account.", "error");
+  } catch (err) {
+    console.error(err);
+    toast("Could not delete everything. Check your internet and try again.", "error");
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Try again';
   }
 });
 
