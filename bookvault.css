@@ -1,0 +1,18 @@
+#bv{position:fixed;inset:0;z-index:900;overflow:auto;background:#120c08;color:#f3e6cf;padding:14px 16px 90px;font-family:'DM Sans',system-ui,sans-serif;box-sizing:border-box}
+#bv *{box-sizing:border-box}#bv[hidden]{display:none}#bv>*{max-width:720px;margin-left:auto;margin-right:auto}
+#bv h1,#bv h2,#bv h3{font-family:'Bodoni Moda',Georgia,serif;color:#e8c692;margin:10px auto}
+#bv button,#bv input,#bv textarea,#bv select{font:inherit;color:inherit;background:#221710;border:1px solid #5a432b;border-radius:14px;padding:10px 14px;min-height:44px}
+#bv input,#bv textarea{display:block;width:100%;margin-bottom:10px}
+#bv .gold{background:linear-gradient(135deg,#f0d29c,#b98a57);color:#1d120a;font-weight:700}
+.bv-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.bv-row>h2{flex:1}
+.bv-card{display:block;border:1px solid #5a432b;border-radius:20px;background:#1d140e;padding:14px;margin-bottom:12px}
+#bv .bv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+#bv .bv-cover{min-height:190px;text-align:left;border-radius:6px 16px 16px 6px;border-left:8px solid #0005}
+#bv .bv-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#120c08}
+#bv .bv-ed{min-height:260px;line-height:1.7;border:1px solid #5a432b;border-radius:16px;padding:14px;margin-bottom:12px;outline-color:#b98a57}
+.bv-page{line-height:1.8;padding:22px;border-radius:18px;margin-bottom:14px;overflow-wrap:anywhere}
+.bv-page h1,.bv-page h2{color:inherit!important;text-align:center}.bv-page blockquote{font-style:italic;border-left:3px solid #b98a57;padding-left:12px;margin-left:0}
+.bv-parch{background:#ecdbb8;color:#2d1d10;font-family:Georgia,serif;animation:bvTurn .35s ease}.bv-dark{background:#1a120c;color:#f0e2c8}.bv-light{background:#fbf6ec;color:#2b2118}
+@keyframes bvTurn{from{opacity:.2;transform:perspective(900px) rotateY(-12deg)}}
+@media (prefers-reduced-motion:reduce){.bv-parch{animation:none}}
+.bv-page img,#bv .bv-ed img{display:block;max-width:100%;height:auto;margin:12px auto;border-radius:12px}
