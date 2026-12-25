@@ -2053,7 +2053,7 @@ el.innerHTML =
 tile('bnMem', 'Memories', '<span class="bn-big" id="bnMemN">0</span><span class="bn-sm">moments shared</span>', 'bn-mem') +
 tile('bnChat', 'Chat', '<span class="bn-mid" id="bnChatT">Welcome to chat</span><i id="bnChatDot" class="bn-dot hidden"></i>') + // CHAT-VISIBLE
 tile('bnTodo', 'To-do', '<span class="bn-big" id="bnTodoN" style="font-size:1.7rem;margin-top:6px">0</span><span class="bn-sm">left today</span>') +
-tile('bnStory', 'Story Book', '<span class="bn-mid" id="bnStoryT" style="font-family:var(--display);font-style:italic;font-size:1rem">Our chapters</span><span class="bn-sm" id="bnStoryS"></span>') +
+tile('bnVault', 'Book Vault', '<span class="bn-mid">Our library</span><span class="bn-sm">Open the bookshelf</span>') +
 tile('bnAnn', 'Next milestone', '<span class="bn-big" id="bnAnnN" style="font-size:1.7rem;margin-top:6px">–</span><span class="bn-sm" id="bnAnnS">days to go</span>');
 header.after(el); header.style.display = 'none';
 const rmCard = document.getElementById('mainPageReminder');
@@ -2070,7 +2070,7 @@ $('bnMem').onclick = () => O().openMemories?.();
 $('bnTitle').onclick = () => O().openSpace?.();
 $('bnTitle').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); O().openSpace?.(); } };
 $('bnTodo').onclick = () => O().openTodo?.();
-$('bnStory').onclick = () => O().openStory?.();
+$('bnVault').onclick = () => window.openBookVault?.();
 $('bnChat').onclick = () => openChat();
 $('dkHome').onclick = () => { closeFriends(); closePost(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('dkFr').onclick = () => openFriends();
@@ -2089,9 +2089,6 @@ set('bnAnnN', next); set('bnAnnS', 'days to year ' + yr);
 const mems = window.OS?.memories?.() || [];
 set('bnMemN', mems.length);
 set('bnTodoN', (window.OS?.todos?.() || []).filter((t) => !t.data.completed).length);
-const chs = document.querySelectorAll('#storiesFeed .story-accordion-card');
-set('bnStoryT', chs.length ? 'Chapter ' + chs.length : 'Our chapters');
-set('bnStoryS', chs[0]?.querySelector('.story-accordion-title')?.textContent || '');
 const un = state.friends.filter((f) => unreadFor(f.uid)).length, rq = state.incoming.length;
 const ct = $('bnChatT'), ctxt = un ? 'New message' : rq ? rq + ' new request' + (rq > 1 ? 's' : '') : 'Welcome to chat';
 if (ct && ct.textContent !== ctxt) { ct.textContent = ctxt; ct.classList.remove('swap'); void ct.offsetWidth; ct.classList.add('swap'); }
@@ -2557,3 +2554,5 @@ document.body.classList.toggle('chat-open', app.classList.contains('active'));
 window.addEventListener('badges-updated', () => { try { renderAll(); } catch {} });
 window.addEventListener('badges-updated', () => { const e = document.getElementById('mpBdg'); if (e && state.profile) e.innerHTML = bdgBox(state.profile.username); });
 document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-bdg-toggle]'); if (t) t.closest('.bdg-box').classList.toggle('open'); });
+
+
