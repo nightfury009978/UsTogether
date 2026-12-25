@@ -1,4 +1,4 @@
-const CACHE = 'our-space-v47';
+const CACHE = 'our-space-v48';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './features.js', './features.css',
   './premium.js', './premium.css', './bookvault.js', './bookvault.css', './chat.css', './chat.js', './notify.js', './manifest.json',
