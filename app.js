@@ -756,57 +756,45 @@ storyModalOverlay?.addEventListener('click', closeStorySheet);
 publishStoryBtn?.addEventListener('click', async () => {
   const title = storyTitleInput.value.trim();
   const text = storyTextInput.value.trim();
-  if (!title || !text) return toast("Please write a title and story content!", "error");
+  if (!title || !text) return toast("Please write a title and some content!", "error");
   if (!currentUser) return;
   const displayName = getCleanUsername(currentUser);
   try {
     await addDoc(collection(db, "stories"), { title, text, author: displayName, createdAt: serverTimestamp() });
     storyTitleInput.value = '';
     storyTextInput.value = '';
-    toast("Chapter added 📖", "success");
+    toast("Published 📖", "success");
   } catch (err) {
     console.error("Error adding story chapter:", err);
-    toast("Couldn't add chapter.", "error");
+    toast("Couldn't publish.", "error");
   }
 });
 
 function loadStories() {
   if (!storiesFeed) return;
   const q = query(collection(db, "stories"), orderBy("createdAt", "desc"));
+  const trash = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5"/></svg>';
   onSnapshot(q, (snapshot) => {
-    storiesFeed.innerHTML = '';
-    if (snapshot.empty) {
-      storiesFeed.innerHTML = `<div class="empty-state"><span class="empty-emoji">📖</span>No chapters yet — write your first one above.</div>`;
-      return;
-    }
+    const opened = new Set([...storiesFeed.querySelectorAll('.bk-card.open')].map((el) => el.dataset.id));
+    storiesFeed.innerHTML = snapshot.empty ? '<p class="bk-empty">No books yet. Publish the first one.</p>' : '';
     snapshot.docs.forEach((docSnap) => {
       const data = docSnap.data();
-      const accordion = document.createElement('div');
-      accordion.className = 'story-accordion-card';
-      const dateStr = data.createdAt ? formatDMY(tsToDate(data.createdAt)) : 'Recently';
-      accordion.innerHTML = `
-        <div class="story-accordion-header">
-          <div>
-            <div class="story-accordion-title glowing-story-title">${esc(data.title)}</div>
-            <div class="story-by-sub">By: ${shineName(data.author)} • ${dateStr}</div>
-          </div>
-          <span class="chevron">&rsaquo;</span>
-        </div>
-        <div class="story-accordion-body">
-          <div class="story-book-author-bar">
-            <span>By: ${shineName(data.author)}</span>
-            <button type="button" class="del-story-btn" style="background:none;border:none;cursor:pointer;font-size:1.1rem;" aria-label="Delete chapter">🗑️</button>
-          </div>
-          <p class="story-book-text">${esc(data.text)}</p>
-        </div>`;
-      accordion.querySelector('.story-accordion-header').addEventListener('click', () => accordion.classList.toggle('open'));
-      accordion.querySelector('.del-story-btn')?.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        if (confirm("Are you sure you want to delete this story chapter?")) {
-          await deleteDoc(doc(db, 'stories', docSnap.id));
-        }
+      const when = data.createdAt ? tsToDate(data.createdAt) : new Date();
+      const card = document.createElement('article');
+      card.className = 'bk-card' + (opened.has(docSnap.id) ? ' open' : '');
+      card.dataset.id = docSnap.id;
+      card.innerHTML = `
+        <details class="bk-menu"><summary aria-label="Options">⋮</summary><button type="button">${trash} Delete</button></details>
+        <h3>${esc(data.title)}</h3>
+        <div class="bk-by"><span>${esc(data.author)}</span> · ${formatDMY(when)} · ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>
+        <p>${esc(data.text)}</p>`;
+      card.addEventListener('click', (e) => { if (!e.target.closest('.bk-menu')) card.classList.toggle('open'); });
+      card.querySelector('.bk-menu button').addEventListener('click', async () => {
+        if (!confirm('Delete this book for everyone?')) return;
+        try { await deleteDoc(doc(db, 'stories', docSnap.id)); }
+        catch (err) { console.error(err); toast("Couldn't delete it.", "error"); }
       });
-      storiesFeed.appendChild(accordion);
+      storiesFeed.appendChild(card);
     });
   }, (err) => console.warn('stories listener', err));
 }
@@ -987,5 +975,3 @@ window.OS = {
   openStory: openStoryModal,
   openTodoHistory: openTodoHistoryModal
 };
-
-
