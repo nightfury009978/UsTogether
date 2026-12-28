@@ -20,7 +20,7 @@ const clean = (html) => {
   });
   return d.body.innerHTML;
 };
-const pct = (b) => { const p = b.pub || []; return p.length ? Math.round(100 * p.filter((c) => me.done?.[b.id]?.includes(c)).length / p.length) : 0; };
+const pct = (b) => { const p = b.pub || [], done = me.done?.[b.id] || [], at = me.pos?.[b.id]; if (!p.length) return 0; const part = at && p.includes(at.c) && !done.includes(at.c) ? at.r : 0; return Math.min(100, Math.round(100 * (p.filter((c) => done.includes(c)).length + part) / p.length)); };
 
 // compress on the phone until the photo is small enough for one database document
 async function shrink(file, max) {
@@ -63,41 +63,157 @@ const nav = {
   favs() { flush = null; view = 'favs'; library(); },
   archive() { flush = null; view = 'archive'; library(); },
   new() { bookForm(); },
-  open: (id) => details(id)
+  open: (id) => details(id),
+  readDoc: (id) => openDoc(id),
+  toWrite() { view = 'write'; library(); }
 };
 const log = (what, title) => addDoc(collection(db, 'vaultActivity'), { who: OS.name(), what, title, at: Date.now() }).catch(console.warn);
-const ICON = { library: '📚', books: '📖', write: '✍️', activity: '🔔', archive: '🗄️' };
-const bar = () => `<nav class="bv-nav">${Object.entries(ICON).map(([k, i]) => `<button data-a="${k}" class="${view === k ? 'on' : ''}"><span>${i}</span>${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</nav>`;
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICON = {
+  library: svg('M3 21h18M5 21V9m4 12V9m6 12V9m4 12V9M2 9l10-6 10 6z'),
+  books: svg('M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zm0 0v14'),
+  write: svg('M20 4C12 4 7 9 5 19l-1 2m1-2c8 0 12-3 13-8h-4l5-2c1-2 2-4 2-7z'),
+  activity: svg('M4 20h16M7 17v-5m5 5V5m5 12V9'),
+  archive: svg('M3 4h18v4H3zm2 4v12h14V8M10 12h4')
+};
+const bar = () => `<nav class="bv-nav">${Object.entries(ICON).map(([k, i]) => `<button data-a="${k}" class="${view === k ? 'on' : ''}">${i}${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</nav>`;
 const head = (title, back = 'library', right = '<span></span>', id = '') => `<header class="bv-head"><button data-a="${back}" data-id="${id}" aria-label="Back">‹</button><h2>${esc(title)}</h2>${right}</header>`;
-const art = (b, cls = '') => `<span class="bv-art ${cls}" style="${cover(b)}"><b>${esc(b.title)}</b></span>`;
-const count = (b) => `${(b.pub || []).length} chapters`;
-const row = (b, extra, a = 'open') => `<button class="bv-item" data-a="${a}" data-id="${b.id}" data-s="${esc(b.title + ' ' + (b.subtitle || ''))}">${art(b, 'sm')}<span><b>${esc(b.title)}</b><small>${extra}</small><progress max="100" value="${pct(b)}"></progress></span></button>`;
+// the cover is worked out from the book's id, so it never changes
+const art = (b, cls = '') => { const h = [...b.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 6; return `<span class="bv-art lux l${h} ${cls}" ${isPic(b.cover) ? `style="background-image:linear-gradient(#0003,#000b),url(${b.cover})"` : ''}><i>♛</i><b>${esc(b.title)}</b><i>❦</i></span>`; };
+const count = (b) => isUpload(b) ? 'Uploaded book' : `${(b.pub || []).length} chapters`;
+const isUpload = (b) => b.imported || (b.docs?.length && !(b.pub || []).length && b.color === '#2f3d35');
+const row = (b, extra, a = 'open') => `<button class="bv-item" data-a="${a}" data-id="${b.id}">${art(b, 'sm')}<span><b>${esc(b.title)}</b><small>${extra}</small><progress max="100" value="${pct(b)}"></progress></span></button>`;
+const QUOTES = ['Some stories are only ours, and that makes them priceless.', 'Write it down today; tomorrow you will be glad you did.', 'A small page a day becomes a whole life remembered.', 'Every chapter we share makes home a little bigger.', 'The ordinary moments are the ones worth keeping.', 'Begin anywhere. The story will find its way.', 'Two voices can tell one story twice as well.'];
+const TEMPLATES = { 'Love Letter': '<p>My dearest,</p><p>The first thing I want you to know is…</p><p>Always yours,</p>', 'Our Diary': '<h2>Today</h2><p>What happened:</p><p>What made us smile:</p><p>What to remember:</p>', Poem: '<p>A first line about you…</p><p>A second about us…</p>', Adventure: '<h2>Where we went</h2><p></p><h2>Best moment</h2><p></p><h2>Next time</h2><p></p>' };
+const words = (html) => (html || '').replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
+const box = (title, body) => `<section class="bv-card"><h3>✦ ${title}</h3>${body}</section>`;
+let filter = 'all';
 
 async function library() {
   if (!ICON[view] && view !== 'favs') view = 'library';
-  const live = books.filter((b) => !b.archived), last = live.find((b) => b.id === me.last), top = live[0];
-  const empty = '<p class="bv-empty">Nothing here yet.</p>';
+  const tab = view, live = books.filter((b) => !b.archived).sort((a, z) => !!me.pins?.includes(z.id) - !!me.pins?.includes(a.id));
+  const top = live[0], last = live.find((b) => b.id === me.last), empty = '<p class="bv-empty">Nothing here yet.</p>';
+  const shelf = (list) => `<div class="bv-shelf">${list.map((b) => `<button data-a="open" data-id="${b.id}">${art(b)}<small>${me.pins?.includes(b.id) ? '📌 ' : ''}${esc(b.title)}</small></button>`).join('')}</div>`;
+  const listing = (b) => `<div class="bv-card bv-entry" data-s="${esc(b.title)}">${row(b, `${me.pins?.includes(b.id) ? '📌 ' : ''}${count(b)} · ${pct(b)}% read`)}<details><summary aria-label="Book options">⋮</summary><button data-a="shelve" data-id="${b.id}">Archive</button><button data-a="pin" data-id="${b.id}">${me.pins?.includes(b.id) ? 'Unpin' : 'Pin'}</button><button data-a="fav" data-id="${b.id}">${me.favs?.includes(b.id) ? '♥ Unfavourite' : '♡ Favourite'}</button><small>${pct(b)}% completed</small></details></div>`;
   let body = '';
-  if (view === 'library') body = !top ? empty : `<h3>Featured Book</h3><div class="bv-card bv-feat">${art(top)}<div><h2>${esc(top.title)}</h2><p>${esc(top.subtitle || top.description)}</p><small>${count(top)} · ${pct(top)}% · ${OS.fmt(new Date(top.updatedAt))}</small><button class="gold" data-a="open" data-id="${top.id}">Continue Reading</button></div></div>
-    ${last ? `<h3>Continue Reading</h3>${row(last, `${pct(last)}% read`)}` : ''}<h3>My Bookshelf</h3><div class="bv-shelf">${live.map((b) => `<button data-a="open" data-id="${b.id}">${art(b)}<small>${esc(b.title)}${me.favs?.includes(b.id) ? ' ♥' : ''}</small></button>`).join('')}</div>`;
-  if (view === 'books' || view === 'favs') body = `${picker('', 'Upload a downloaded book')}<div class="bv-row"><button data-a="books">All</button><button data-a="favs">♥ Favourites</button></div>${live.filter((b) => view === 'books' || me.favs?.includes(b.id)).map((b) => row(b, count(b))).join('') || empty}`;
-  if (view === 'write') body = `<h3>Choose a book to write in</h3>${live.map((b) => row(b, count(b), 'writeIn')).join('') || empty}`;
-  if (view === 'archive') body = books.filter((b) => b.archived).map((b) => `<div class="bv-card bv-row">${art(b, 'sm')}<b class="grow">${esc(b.title)}</b><button data-a="open" data-id="${b.id}">View</button><button data-a="restore" data-id="${b.id}">Restore</button></div>`).join('') || empty;
-  const tab = view;
-  if (view === 'activity') {
-    const s = await getDocs(fsq(collection(db, 'vaultActivity'), orderBy('at', 'desc'), limit(40)));
-    if (view !== tab) return;
-    body = `<ol class="bv-time">${s.docs.map((d) => d.data()).map((x) => `<li><b>${esc(x.who)}</b><br>${esc(x.what)}<br>“${esc(x.title)}”<small>${new Date(x.at).toLocaleString()}</small></li>`).join('')}</ol>`;
+  if (tab === 'library') body = !top ? empty : `<h3>Featured Book</h3><div class="bv-card bv-feat">${art(top)}<div><h2>${esc(top.title)}</h2><small>${count(top)} · ${pct(top)}%</small><button class="gold" data-a="open" data-id="${top.id}">Open Book</button></div></div>${last ? `<h3>Continue Reading</h3>${row(last, `${pct(last)}% read`)}` : ''}<h3>My Bookshelf</h3>${shelf(live)}`;
+  if (tab === 'books' || tab === 'favs') {
+    const list = live.filter((b) => (tab !== 'favs' || me.favs?.includes(b.id)) && (filter === 'all' || (filter === 'done' ? pct(b) === 100 : pct(b) > 0 && pct(b) < 100)));
+    body = `<div class="bv-row bv-tabs">${[['all', 'All books'], ['reading', 'Progress'], ['done', 'Completed']].map(([k, l]) => `<button data-a="filter" data-id="${k}" class="${filter === k ? 'gold' : ''}">${l}</button>`).join('')}<button data-a="favs">♥</button></div>${list.map(listing).join('') || empty}`;
   }
-  show(`<header class="bv-head"><button data-a="close" aria-label="Back to Our Space">‹</button><h2>${view === 'library' ? 'BOOK VAULT' : view === 'favs' ? 'Favourites' : view[0].toUpperCase() + view.slice(1)}</h2><button data-a="new" aria-label="Create book">＋</button></header>
-  ${view === 'library' ? '<p class="bv-sub">A library of everything we\'ve written.</p>' : ''}${/library|books/.test(view) ? '<input id="bvQ" type="search" placeholder="Search books" aria-label="Search books">' : ''}<main id="bvMain">${body}</main>${bar()}`, {
+  if (tab === 'archive') body = books.filter((b) => b.archived).map((b) => `<div class="bv-card bv-row">${art(b, 'sm')}<b class="grow">${esc(b.title)}</b><button data-a="open" data-id="${b.id}">View</button><button data-a="restore" data-id="${b.id}">Restore</button></div>`).join('') || empty;
+  let drafts = [];
+  if (tab === 'write' || tab === 'activity') {
+    const own = books.filter((b) => !isUpload(b));
+    const all = await Promise.all(own.map(async (b) => ({ b, list: await chapters(b.id) })));
+    if (view !== tab) return;
+    if (tab === 'write') {
+      drafts = all.flatMap(({ b, list }) => list.filter((c) => c.status === 'draft').map((c) => ({ b, c }))).sort((x, y) => (y.c.updatedAt || 0) - (x.c.updatedAt || 0));
+      body = box('Continue writing', drafts.map(({ b, c }, n) => `<button class="bv-item" data-a="resume" data-id="${n}">${art(b, 'sm')}<span><b>${esc(c.title || 'Untitled')}</b><small>${esc(b.title)} · ${words(c.content)} words</small></span></button>`).join('') || '<p>No unfinished chapters.</p>')
+        + box('New book', `<button class="gold" data-a="new">✒ Start a new book</button>${all.filter(({ b }) => !b.archived).map(({ b }) => row(b, 'Add a chapter', 'writeIn')).join('')}`)
+        + box('Templates', `<div class="bv-grid">${Object.keys(TEMPLATES).map((t) => `<button data-a="template" data-id="${t}">⚜<br>${t}</button>`).join('')}</div>`)
+        + box('Notes & ideas', `<textarea id="bvNote" rows="3" placeholder="Jot an idea" aria-label="New note"></textarea><button data-a="note">Save note</button>${(me.notes || []).map((t, n) => `<div class="bv-row"><p class="grow">${esc(t)}</p><button data-a="unnote" data-id="${n}" aria-label="Delete note">×</button></div>`).join('')}`)
+        + box('Today’s quote', `<blockquote>“${QUOTES[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % QUOTES.length]}”</blockquote>`);
+    } else {
+      const acts = (await getDocs(fsq(collection(db, 'vaultActivity'), orderBy('at', 'desc'), limit(40)))).docs.map((d) => d.data());
+      if (view !== tab) return;
+      const mins = Math.round(Object.values(me.secs || {}).reduce((a, n) => a + n, 0) / 60);
+      body = box('Your reading', `<div class="bv-stats"><div><b>${mins}</b>Minutes read</div><div><b>${books.filter((b) => pct(b) === 100).length}</b>Books completed</div><div><b>${books.reduce((n, b) => n + (me.done?.[b.id]?.length || 0), 0)}</b>Chapters completed</div></div>${books.filter((b) => me.secs?.[b.id]).map((b) => `<p>${esc(b.title)} · ${Math.round(me.secs[b.id] / 60)} min</p>`).join('')}`)
+        + box('Words written', all.map(({ b, list }) => `<p>${esc(b.title)} · <b>${list.reduce((n, c) => n + words(c.content), 0)}</b> words</p>`).join('') || '<p>No written books yet.</p>')
+        + box('Recent activity', `<ol class="bv-time">${acts.map((x) => `<li><b>${esc(x.who)}</b> · ${esc(x.what)}<br>“${esc(x.title)}”<small>${new Date(x.at).toLocaleString()}</small></li>`).join('')}</ol>`);
+    }
+  }
+  const flip = async (key, id) => { const set = new Set(me[key]); set.has(id) ? set.delete(id) : set.add(id); me[key] = [...set]; saveMe(); library(); };
+  show(`<header class="bv-head"><button data-a="close" aria-label="Back to Our Space">‹</button><h2>${tab === 'library' ? 'BOOK VAULT' : tab === 'favs' ? 'Favourites' : tab[0].toUpperCase() + tab.slice(1)}</h2><button data-a="plus" aria-label="Add a book">＋</button></header>
+  <div id="bvPlus" class="bv-card" hidden>${picker('', 'Upload a book')}<button class="gold" data-a="new">✒ Write a book</button></div>
+  ${tab === 'library' ? '<p class="bv-sub">A library of everything we’ve written.</p>' : ''}${/library|books/.test(tab) ? '<input id="bvQ" type="search" placeholder="Search books" aria-label="Search books">' : ''}<main id="bvMain">${body}</main>${bar()}`, {
+    plus() { root.querySelector('#bvPlus').hidden ^= 1; },
     books() { view = 'books'; library(); }, write() { view = 'write'; library(); }, activity() { view = 'activity'; library(); },
+    filter(k) { filter = k; library(); },
+    pin: (id) => flip('pins', id), fav: (id) => flip('favs', id),
+    async shelve(id) { await updateDoc(doc(books$(), id), { archived: true }); log('Archived a book', books.find((b) => b.id === id)?.title); OS.toast('Book archived', 'success'); },
+    async restore(id) { await updateDoc(doc(books$(), id), { archived: false }); log('Restored a book', books.find((b) => b.id === id)?.title); },
     writeIn: (id) => details(id, 'chapters'),
-    async restore(id) { await updateDoc(doc(books$(), id), { archived: false }); log('Restored a book', books.find((b) => b.id === id)?.title); }
+    resume: (n) => editor(drafts[n].b, drafts[n].c),
+    template(t) {
+      const ref = doc(books$()), b = { title: t, by: OS.name(), createdAt: Date.now(), updatedAt: Date.now(), archived: false, pub: [] };
+      setDoc(ref, b).catch(() => OS.toast('Book was not saved', 'error'));
+      editor({ id: ref.id, ...b }, { title: t, content: TEMPLATES[t], status: 'draft', order: Date.now(), version: 0, by: OS.name() });
+    },
+    note() { const t = root.querySelector('#bvNote').value.trim(); if (!t) return; me.notes = [t, ...(me.notes || [])]; saveMe(); library(); },
+    unnote(n) { me.notes.splice(+n, 1); saveMe(); library(); }
   });
   const q = root.querySelector('#bvQ');
   if (q) q.oninput = () => root.querySelectorAll('[data-s],.bv-shelf button').forEach((el) => { el.hidden = !(el.dataset.s || el.textContent).toLowerCase().includes(q.value.toLowerCase()); });
 }
+
+// ---- uploaded books: read only, shown as real text in the vault's own font ----
+const script = (src) => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => { el.remove(); rej(new Error('offline')); }; document.head.append(el); });
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+const paras = (list) => list.map((t) => `<p>${esc(t)}</p>`).join('');
+async function extract(blob, name) {
+  const out = [];
+  const add = (title, list) => { if (list.join('').trim()) out.push({ title, content: paras(list) }); };
+  if (/\.txt$/i.test(name)) {
+    const all = (await blob.text()).split(/\n\s*\n/);
+    for (let i = 0; i < all.length; i += 60) add(`Part ${out.length + 1}`, all.slice(i, i + 60));
+  } else if (/\.pdf$/i.test(name)) {
+    await script(CDN + 'pdf.js/3.11.174/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
+    let list = [], line = '', title = 'Opening', from = 1;
+    for (let p = 1; p <= pdf.numPages; p++) {
+      let y = null;
+      for (const t of (await (await pdf.getPage(p)).getTextContent()).items) {
+        const gap = y === null ? 0 : Math.abs(y - t.transform[5]);
+        if (gap > 2) {
+          const head = /^\s*(chapter\s+[\w-]+|prologue|epilogue)\b.{0,50}$/i.test(line);
+          if (head) { add(title, list); list = []; title = line.trim(); line = ''; from = p; }
+          else if (gap > (t.height || 10) * 1.7 || /[.!?”"]\s*$/.test(line)) { list.push(line); line = ''; }
+          else line += ' ';
+        }
+        line += t.str; y = t.transform[5];
+      }
+      list.push(line); line = '';
+      if (p - from >= 11) { add(title, list); list = []; from = p + 1; title = `Page ${p + 1}`; }
+    }
+    add(title, list);
+  } else {
+    await script(CDN + 'jszip/3.10.1/jszip.min.js');
+    const zip = await JSZip.loadAsync(blob);
+    const xml = async (path, type = 'application/xml') => new DOMParser().parseFromString(await zip.file(path).async('string'), type);
+    const opf = (await xml('META-INF/container.xml')).querySelector('rootfile').getAttribute('full-path'), pack = await xml(opf);
+    const items = Object.fromEntries([...pack.getElementsByTagName('item')].map((i) => [i.getAttribute('id'), i.getAttribute('href')]));
+    for (const ref of pack.getElementsByTagName('itemref')) {
+      const path = decodeURIComponent(new URL(items[ref.getAttribute('idref')], 'http://x/' + opf).pathname.slice(1));
+      const page = await xml(path, 'text/html');
+      add(page.querySelector('h1,h2,h3')?.textContent.trim() || `Part ${out.length + 1}`, [...page.body.querySelectorAll('h1,h2,h3,h4,p,li')].map((n) => n.textContent.trim()).filter(Boolean));
+    }
+  }
+  return out.map((c, n) => ({ ...c, id: `s${n}`, status: 'published', by: '' }));
+}
+const cache = {};
+async function openDoc(id) {
+  const b = books.find((x) => x.id === id), d = b.docs.at(-1);
+  OS.toast('Opening your book…', 'success');
+  if (!cache[d.id]) {
+    let data = '';
+    for (let i = 0; i < d.n; i++) data += (await getDoc(part(id, d.id, i))).data().src;
+    cache[d.id] = await extract(await (await fetch(data)).blob(), d.name);
+  }
+  const list = cache[d.id];
+  if (!list.length) return OS.toast('This file has no readable text (it may be scanned pages). Use the file button to open it.', 'error');
+  b.pub = list.map((c) => c.id); b.imported = true;
+  updateDoc(doc(books$(), id), { pub: b.pub, imported: true }).catch(console.warn);
+  reader(b, list, me.pos?.[id]?.c);
+}
+// counts reading time while a book page is on screen
+let ticks = 0;
+setInterval(() => {
+  if (root.hidden || document.hidden || !me.last || !root.querySelector('[data-ch]') || root.querySelector('.bv-ed')) return;
+  me.secs = { ...me.secs, [me.last]: (me.secs?.[me.last] || 0) + 15 };
+  if (++ticks % 4 === 0) saveMe();
+}, 15000);
 
 function bookForm(b) {
   const f = (k, label, tag = 'input') => `<label>${label}${tag === 'input' ? `<input id="f_${k}" value="${esc(b?.[k])}">` : `<textarea id="f_${k}" rows="3">${esc(b?.[k])}</textarea>`}</label>`;
@@ -105,17 +221,14 @@ function bookForm(b) {
     const data = { updatedAt: Date.now(), draft };
     root.querySelectorAll('[id^=f_]').forEach((i) => { data[i.id.slice(2)] = i.value.trim(); });
     if (!data.title) return OS.toast('Give your book a title', 'error');
-    const pic = root.querySelector('#bvCover').files[0];
-    if (pic) data.cover = await shrink(pic, 800);
     const ref = b ? doc(books$(), b.id) : doc(books$());
     setDoc(ref, b ? data : { ...data, by: OS.name(), createdAt: Date.now(), archived: false, pub: [] }, { merge: true }).catch(() => OS.toast('Book was not saved', 'error'));
-    log(b ? (pic ? 'Changed book cover' : 'Edited a book') : 'Created a book', data.title);
+    log(b ? 'Edited a book' : 'Created a book', data.title);
     details(ref.id);
   };
-  show(`${head(b ? 'Edit Book' : 'Create New Book', b ? 'open' : 'library', undefined, b?.id)}<label class="bv-drop">📷<br>Add Cover<input type="file" id="bvCover" accept="image/*" hidden></label>
-  ${f('title', 'Book Title')}${f('subtitle', 'Subtitle (Optional)')}${f('description', 'Description', 'textarea')}${f('quote', 'Opening Quote (Optional)')}${f('dedication', 'Dedication (Optional)')}<label>Cover colour <input type="color" id="f_color" value="${esc(b?.color || '#5a2e1c')}"></label>
+  show(`${head(b ? 'Edit Book' : 'Create New Book', b ? 'open' : 'library', undefined, b?.id)}
+  ${f('title', 'Book Title')}${f('subtitle', 'Subtitle (Optional)')}${f('description', 'Description', 'textarea')}${f('quote', 'Opening Quote (Optional)')}${f('dedication', 'Dedication (Optional)')}
   <div class="bv-row two"><button data-a="draft">Save as Draft</button><button class="gold" data-a="ok">${b ? 'Save Book' : 'Create Book'}</button></div>`, { draft: () => save(true), ok: () => save(false) });
-  root.querySelector('#bvCover').onchange = (e) => { if (e.target.files[0]) e.target.parentNode.style.background = `url(${URL.createObjectURL(e.target.files[0])}) center/cover`; };
 }
 
 async function details(id, page = 'info', tab = 'all') {
@@ -293,6 +406,14 @@ function reader(b, list, cid) {
   root.onscroll = () => { clearTimeout(t); t = setTimeout(() => { if (target.isConnected && !root.hidden) keep(); }, 800); };
   saveMe();
   });
+  if (b.docs?.length && !list.length || b.imported) {
+    const tabBtn = root.querySelector('.bv-nav [data-a="write"]');
+    if (tabBtn) tabBtn.dataset.a = 'toWrite';
+    root.querySelectorAll('[data-a="write"],[data-a="edit"],[data-a="all"],[data-doc],.bv-ch,.bv-empty,.bv-stats').forEach((el) => (el.closest('label') || el.closest('.bv-row:has(h3)') || el).remove());
+    const read = root.querySelector('[data-a="read"]');
+    read.disabled = false; read.dataset.a = 'readDoc'; read.dataset.id = id;
+    read.textContent = me.pos?.[id] ? 'Continue Reading' : 'Start Reading';
+  }
 }
 
 async function openVault() {
@@ -303,7 +424,7 @@ async function openVault() {
     unsub?.();
     let first = true;
     unsub = onSnapshot(books$(), (s) => {
-      books = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, z) => (z.updatedAt || 0) - (a.updatedAt || 0));
+      books = s.docs.map((d) => ({ id: d.id, ...d.data() })).map((b) => (b.docs && !/\s/.test(b.title) ? { ...b, title: b.title.replace(/obooko/gi, '').replace(/[-_]+/g, ' ').trim().replace(/\b[a-z]/g, (c) => c.toUpperCase()) } : b)).sort((a, z) => (z.updatedAt || 0) - (a.updatedAt || 0));
       // only repaint the library; never replace a screen someone is writing or reading on
       if (first || root.querySelector('#bvMain') && view !== 'activity') library();
       first = false;
