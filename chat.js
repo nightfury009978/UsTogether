@@ -962,7 +962,7 @@ gate.innerHTML = `<div class="gate-card"><div class="gate-emoji">💬</div><h2>C
 <input id="cgUser" placeholder="Username (3–20: letters, numbers, _ .)" autocapitalize="none" autocomplete="off" maxlength="20">
 <input id="cgPass" type="password" placeholder="Recovery passphrase (8+ characters)" autocomplete="new-password">
 <input id="cgPass2" type="password" placeholder="Repeat passphrase" autocomplete="new-password">
-<p class="gate-note">The passphrase restores your chats on a new phone. Nobodycan recover it for you.</p>
+<p class="gate-note">The passphrase restores your chats on a new phone. Nobody can recover it for you.</p>
 <button id="cgGo" class="gate-btn">Create &amp; continue ✨</button>${back}</div>`;
 $('cgGo').onclick = createIdentity;
 } else { gate.innerHTML = `<div class="gate-card"><div class="gate-emoji">🔐</div><h2>Unlock your chats</h2>
@@ -1054,7 +1054,7 @@ const pub = pubDoc.get(uid);
 if (!pub) { state.profiles.set(uid, null); return; }
 const m = { ...pub, ...(privProf.get(uid) || {}) };
 for (const k of LOOK) if (pub[k] !== undefined) m[k] = pub[k]; // the plain public look always wins over old encrypted copies
-if (uid === state.uid && pendingPatch) Object.assign(m, pendingPatch);
+if (uid === state.uid && pendingPatch) { const confirmed = privProf.get(uid) || {}; for (const [k, v] of Object.entries(pendingPatch)) { if (confirmed[k] !== v) m[k] = v; } }
 state.profiles.set(uid, m);
 if (uid === state.uid) { state.profile = m; if (m.username) window.OSBadges?.addName(m.username); }
 }
@@ -1114,7 +1114,7 @@ const e = await encJSON(key, data);
 await setDoc(doc(D(), 'chatProfiles', me + '_' + t), { owner: me, viewer: t, iv: e.iv, ct: e.ct, at: serverTimestamp() });
 pubSigs[t] = sig; changed = true;
 }));
-if (changed || pubSigs[me] === sig) { privProf.set(me, { ...(privProf.get(me) || {}), ...data }); pendingPatch = null; mergeProfile(me); }
+if (changed || pubSigs[me] === sig) { privProf.set(me, { ...(privProf.get(me) || {}), ...data }); if (pendingPatch) { const next = { ...pendingPatch }; for (const [k, v] of Object.entries(data)) if (next[k] === v) delete next[k]; pendingPatch = Object.keys(next).length ? next : null; } mergeProfile(me); }
 if (reqSeen.f && reqSeen.t) for (const t of Object.keys(pubSigs)) {
 if (t === me || targets.includes(t)) continue;
 try { await deleteDoc(doc(D(), 'chatProfiles', me + '_' + t)); } catch {}
@@ -1242,7 +1242,7 @@ const L = layOf(p);
 return `<button class="fr-row bt-${bo[3]}${L ? ' lay' : ''}${L && L.plate ? ' lp' : ''}${tv ? ' tx' : ''}${state.active === uid ? ' sel' : ''}${pick ? ' pickable' : ''}${pick === 2 ? ' picked' : ''}" data-open="${uid}"${tv ? ` style="${tv}"` : ''}>
 ${bannerEl(p, 'fr-banner')}
 <span class="fr-sheen"></span><span class="fr-scrim"></span>
-<span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p, nm))}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
+<span class="pfp-wrap"><span class="pfp-ring" data-keep="r:${esc(pfpSig(p, nm))}:${pr.on ? 1 : 0}:${pr.typing ? 1 : 0}">${av(p, nm, 1)}</span><i class="pdot ${pr.on ? 'on' : 'off'}"></i></span>
 <span class="fr-text"><b>${esc(nm)}</b>${state.nick[uid] && un ? `<i>${esc(un)}</i>` : ''}<i class="pres${pr.on ? ' on' : ''}${pr.typing ? ' typing' : ''}">${esc(pr.txt)}</i></span>
 ${unreadFor(uid) ? '<span class="fr-dot"></span>' : ''}${pick ? '<span class="fr-ck"></span>' : ''}</button>`; }
 /* ---------- smooth lists: only rows that really changed are touched, so nothing flickers or restarts ---------- */
@@ -1739,7 +1739,7 @@ const boxes = [...sheetBody.querySelectorAll('input[type=checkbox]')], go = $('r
 boxes.forEach((b) => b.onchange = () => { const n = boxes.filter((x) => x.checked).length; go.disabled = !n; go.textContent = n ? `Remove selected (${n})` : 'Remove selected'; });
 go.onclick = async () => { const ids = boxes.filter((b) => b.checked).map((b) => b.value);
 if (!ids.length || !confirm(`Remove ${ids.length} friend${ids.length > 1 ? 's' : ''}?`)) return;
-try { await Promise.all(ids.map((u) => deleteDoc(doc(D(), 'chatRequests', state.friends.find((f) => f.uid === u)?.req?.id)))); toast('Removed', 'success'); closeSheet(); }
+const reqIds = ids.map((u) => state.friends.find((f) => f.uid === u)?.req?.id).filter(Boolean); if (!reqIds.length) return toast('No valid friend request IDs found', 'error'); try { await Promise.all(reqIds.map((rid) => deleteDoc(doc(D(), 'chatRequests', rid)))); toast('Removed', 'success'); closeSheet(); }
 catch { toast('Couldn’t remove', 'error'); }
 };
 }
@@ -1764,7 +1764,7 @@ const box = $('fpBox'); box.classList.remove('hidden');
 box.innerHTML = `${await safetyNumber(state.profile.pubKey, p.pubKey || '')}<small>If this number matches on both phones, nobody is intercepting your chat.</small>`; };
 $('fpRemove').onclick = async () => {
 const f = state.friends.find((x) => x.uid === uid);
-if (f && confirm(`Remove ${nm}?`)) { try { await deleteDoc(doc(D(), 'chatRequests', f.req.id)); closeSheet(); toast('Removed', 'success'); } catch { toast('Couldn’t remove', 'error'); } }
+if (f?.req?.id && confirm(`Remove ${nm}?`)) { try { await deleteDoc(doc(D(), 'chatRequests', f.req.id)); closeSheet(); toast('Removed', 'success'); } catch { toast('Couldn’t remove', 'error'); } }
 };
 }
 /* head of a profile (banner + round picture + name plate), exactly like the layouts */
@@ -1945,7 +1945,7 @@ $('cpmRemove').onclick = async () => {
 $('cpMenu').classList.remove('open');
 const uid = state.active, f = state.friends.find((x) => x.uid === uid); if (!uid || !f) return toast('Open a chat first', 'info');
 if (!confirm(`Remove ${displayName(uid)} from your friends?`)) return;
-try { await deleteDoc(doc(D(), 'chatRequests', f.req.id)); toast('Friend removed', 'success'); closeConversation(); if (!wide()) openSide(); }
+if (!f.req?.id) return toast('Missing friend request ID', 'error'); try { await deleteDoc(doc(D(), 'chatRequests', f.req.id)); toast('Friend removed', 'success'); closeConversation(); if (!wide()) openSide(); }
 catch { toast('Couldn’t remove this friend', 'error'); }
 };
 $('cpmEmpty').onclick = async () => {
@@ -2063,8 +2063,8 @@ if (hb) top.appendChild(hb);
 if (sub) top.appendChild(sub);
 const dock = document.createElement('nav');
 dock.className = 'dock'; dock.setAttribute('aria-label', 'Main');
-const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
-dock.innerHTML = `<button type="button" id="dkHome" class="on" aria-label="Home">${svg('M3 11l9-8 9 8M5 10v10h14V10')}<span class="dk-lab">Home</span></button><button type="button" id="dkFr" aria-label="Friend list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 20c.5-3.4 3.1-5.2 6.2-5.2s5.7 1.8 6.2 5.2"/><circle cx="17.2" cy="9.5" r="2.5"/><path d="M17 14.7c2.6.1 4.4 1.7 4.8 5"/></svg><span class="dk-lab">Friends</span></button><button type="button" id="dkPost" aria-label="Post a memory">${svg('M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z')}<span class="dk-lab">Post</span></button>`;
+const bentoSvg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+dock.innerHTML = `<button type="button" id="dkHome" class="on" aria-label="Home">${bentoSvg('M3 11l9-8 9 8M5 10v10h14V10')}<span class="dk-lab">Home</span></button><button type="button" id="dkFr" aria-label="Friend list"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 20c.5-3.4 3.1-5.2 6.2-5.2s5.7 1.8 6.2 5.2"/><circle cx="17.2" cy="9.5" r="2.5"/><path d="M17 14.7c2.6.1 4.4 1.7 4.8 5"/></svg><span class="dk-lab">Friends</span></button><button type="button" id="dkPost" aria-label="Post a memory">${bentoSvg('M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z')}<span class="dk-lab">Post</span></button>`;
 document.body.appendChild(dock);
 $('bnMem').onclick = () => O().openMemories?.();
 $('bnTitle').onclick = () => O().openSpace?.();
@@ -2183,7 +2183,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('#frMenu') && 
 $('frRmGo').onclick = async () => {
 const ids = [...rmSel].filter((u) => state.friends.some((f) => f.uid === u)); if (!ids.length) return;
 if (!confirm(`Remove ${ids.length} friend${ids.length > 1 ? 's' : ''}?`)) return;
-try { await Promise.all(ids.map((u) => deleteDoc(doc(D(), 'chatRequests', state.friends.find((f) => f.uid === u)?.req?.id)))); toast('Removed', 'success'); exitRm(); }
+const reqIds = ids.map((u) => state.friends.find((f) => f.uid === u)?.req?.id).filter(Boolean); if (!reqIds.length) return toast('No valid friend request IDs found', 'error'); try { await Promise.all(reqIds.map((rid) => deleteDoc(doc(D(), 'chatRequests', rid)))); toast('Removed', 'success'); exitRm(); }
 catch { toast('Couldn’t remove', 'error'); }
 };
 window.OSBack?.add(rmBar, exitRm, () => rmMode);
