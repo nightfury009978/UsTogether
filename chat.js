@@ -2053,7 +2053,7 @@ el.innerHTML =
 tile('bnMem', 'Memories', '<span class="bn-big" id="bnMemN">0</span><span class="bn-sm">moments shared</span>', 'bn-mem') +
 tile('bnChat', 'Chat', '<span class="bn-mid" id="bnChatT">Welcome to chat</span><i id="bnChatDot" class="bn-dot hidden"></i>') + // CHAT-VISIBLE
 tile('bnTodo', 'To-do', '<span class="bn-big" id="bnTodoN" style="font-size:1.7rem;margin-top:6px">0</span><span class="bn-sm">left today</span>') +
-tile('bnVault', 'Book Vault', '<span class="bn-mid">Our library</span><span class="bn-sm">Open the bookshelf</span>') +
+tile('bnVault', 'Book Vault', '<span class="bn-mid">Our library</span><span class="bn-sm">Write and read</span>') +
 tile('bnAnn', 'Next milestone', '<span class="bn-big" id="bnAnnN" style="font-size:1.7rem;margin-top:6px">–</span><span class="bn-sm" id="bnAnnS">days to go</span>');
 header.after(el); header.style.display = 'none';
 const rmCard = document.getElementById('mainPageReminder');
@@ -2070,7 +2070,7 @@ $('bnMem').onclick = () => O().openMemories?.();
 $('bnTitle').onclick = () => O().openSpace?.();
 $('bnTitle').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); O().openSpace?.(); } };
 $('bnTodo').onclick = () => O().openTodo?.();
-$('bnVault').onclick = () => window.openBookVault?.();
+$('bnVault').onclick = () => window.OS?.openStory?.();
 $('bnChat').onclick = () => openChat();
 $('dkHome').onclick = () => { closeFriends(); closePost(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('dkFr').onclick = () => openFriends();
@@ -2554,5 +2554,3 @@ document.body.classList.toggle('chat-open', app.classList.contains('active'));
 window.addEventListener('badges-updated', () => { try { renderAll(); } catch {} });
 window.addEventListener('badges-updated', () => { const e = document.getElementById('mpBdg'); if (e && state.profile) e.innerHTML = bdgBox(state.profile.username); });
 document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-bdg-toggle]'); if (t) t.closest('.bdg-box').classList.toggle('open'); });
-
-
