@@ -150,7 +150,7 @@ addMenu('bell', 'Task reminders', async () => {
 });
 
 /* =========================================================
-   MILESTONES + BADGES
+   MILESTONES + BADGES (HIGH-JEWELRY GEMSTONE EDITION)
    ========================================================= */
 const HOST_NAMES = ['abhay', 'abhay1117'];
 const IST_MS = 19800000;
@@ -160,16 +160,16 @@ const dayNumOf = (key) => Math.floor(Date.parse(key + 'T00:00:00Z') / 864e5);
 const msToIstMidnight = () => (istDayNum() + 1) * 864e5 - IST_MS - Date.now();
 
 const BDG = [
-  { id: 1, day: 1, name: 'First Spark', shape: 'circle', glyph: 'spark', c: ['#ffe2c0', '#dc8a42', '#7a3d12'] },
-  { id: 2, day: 3, name: 'Silver Leaf', shape: 'hex', glyph: 'leaf', c: ['#ffffff', '#b9c3d6', '#68738a'] },
-  { id: 3, day: 5, name: 'Golden Star', shape: 'seal', glyph: 'star', c: ['#fff4b8', '#f2bd2e', '#a86f08'] },
-  { id: 4, day: 7, name: 'Emerald Crown', shape: 'shield', glyph: 'crown', c: ['#c4f8de', '#2fc18a', '#0c6a48'] },
-  { id: 5, day: 9, name: 'Sapphire Drop', shape: 'oct', glyph: 'drop', c: ['#d2e2ff', '#4f81f2', '#1a3a9c'] },
-  { id: 6, day: 11, name: 'Ruby Heart', shape: 'squircle', glyph: 'heart', c: ['#ffcbd5', '#ea3a60', '#8f1030'] },
-  { id: 7, day: 13, name: 'Amethyst Gem', shape: 'pent', glyph: 'gem', c: ['#efdcff', '#a064f2', '#4d2096'] },
-  { id: 8, day: 15, name: 'Rose Bloom', shape: 'scallop', glyph: 'flower', c: ['#ffd9ea', '#f26fae', '#9b2c6a'] },
-  { id: 9, day: 17, name: 'Phoenix Flame', shape: 'crest', glyph: 'flame', c: ['#ffe6b0', '#ff8f2c', '#b23a06'] },
-  { id: 10, day: 19, name: 'Eternal Diamond', shape: 'rhomb', glyph: 'inf', c: ['#ffffff', '#8ee3ff', '#7b6cf2'], prism: true }
+  { id: 1,  day: 1,  name: 'Imperial Ruby',      shape: 'oct',      glyph: 'gem',    c: ['#ffd6de', '#e11d48', '#7f0a24'], glow: '225, 29, 72' },
+  { id: 2,  day: 3,  name: 'Royal Sapphire',     shape: 'shield',   glyph: 'drop',   c: ['#d8e6ff', '#2563eb', '#122a78'], glow: '37, 99, 235' },
+  { id: 3,  day: 5,  name: 'Paraiba Tourmaline', shape: 'hex',      glyph: 'spark',  c: ['#d9fff9', '#06b6d4', '#0b5c78'], glow: '6, 182, 212' },
+  { id: 4,  day: 7,  name: 'Padparadscha Gem',   shape: 'seal',     glyph: 'flower', c: ['#ffe6d4', '#f97316', '#9a3412'], glow: '249, 115, 22' },
+  { id: 5,  day: 9,  name: 'Tanzanite Cut',      shape: 'crest',    glyph: 'star',   c: ['#e5dcff', '#4f46e5', '#251c78'], glow: '79, 70, 229' },
+  { id: 6,  day: 11, name: 'Ruby Heart',         shape: 'squircle', glyph: 'heart',  c: ['#ffd1dc', '#f43f5e', '#881337'], glow: '244, 63, 94' },
+  { id: 7,  day: 13, name: 'Amethyst Gem',       shape: 'pent',     glyph: 'gem',    c: ['#f3e1ff', '#9333ea', '#4c1d95'], glow: '147, 51, 234' },
+  { id: 8,  day: 15, name: 'Rose Bloom',         shape: 'scallop',  glyph: 'flower', c: ['#ffe0ee', '#ec4899', '#831843'], glow: '236, 72, 153' },
+  { id: 9,  day: 17, name: 'Morganite Cut',      shape: 'circle',   glyph: 'spark',  c: ['#fff0e8', '#fb923c', '#9a3412'], glow: '251, 146, 60' },
+  { id: 10, day: 19, name: 'Eternal Diamond',    shape: 'rhomb',    glyph: 'inf',    c: ['#ffffff', '#bae6fd', '#818cf8'], glow: '186, 230, 253', prism: true }
 ];
 const BDG_MAX = 19;
 let gseq = 0;
@@ -198,13 +198,10 @@ const SHAPE = {
 const GLYPH = {
   spark: '<path d="M12 2.500l2.200 7.300 7.300 2.200-7.300 2.200L12 21.500l-2.200-7.300L2.500 12l7.300-2.200z"/>',
   star: '<path d="M12 2.800l2.800 5.800 6.300.9-4.600 4.400 1.100 6.300L12 17.200l-5.600 3 1.100-6.300L2.900 9.500l6.300-.9z"/>',
-  leaf: '<path d="M5.500 18.500C5.500 10 10.500 4.500 19 4.500c0 8.500-5 14-13.500 14z"/><path d="M5.500 18.500L14 10" fill="none"/>',
-  crown: '<path d="M3.500 18.500L5 8l5.500 5L12 4.500l1.500 8.500L19 8l1.500 10.500z"/><path d="M4 20.500h16" fill="none"/>',
   drop: '<path d="M12 2.800c3.600 4.300 6.200 7.400 6.200 10.600a6.200 6.200 0 0 1-12.400 0c0-3.200 2.600-6.300 6.200-10.600z"/>',
   heart: '<path d="M12 20.500S3.800 15.600 3.800 9.800A4.500 4.500 0 0 1 12 7.300a4.500 4.500 0 0 1 8.200 2.500c0 5.800-8.200 10.700-8.200 10.700z"/>',
   gem: '<path d="M12 3l6.500 5.800L12 21 5.500 8.800z"/><path d="M5.500 8.800h13M9 8.800L12 21M15 8.800L12 21M9 8.800L12 3l3 5.800" fill="none"/>',
   flower: '<g><circle cx="12" cy="6.500" r="3.300"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(72 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(144 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(216 12 12)"/><circle cx="12" cy="6.500" r="3.300" transform="rotate(288 12 12)"/><circle cx="12" cy="12" r="2.800"/></g>',
-  flame: '<path d="M12.200 2.500c.9 3.600 5.500 5.600 5.500 10.500a5.700 5.700 0 0 1-11.400 0c0-2.100 1-3.700 2.100-4.800.2 1.600 1 2.500 1.900 2.700C9.800 7.800 10.500 4.800 12.200 2.500z"/>',
   inf: '<path d="M7.200 16c-2.200 0-3.700-1.600-3.700-4s1.500-4 3.700-4c3.300 0 6.300 8 9.600 8 2.200 0 3.700-1.600 3.700-4s-1.500-4-3.700-4c-3.300 0-6.300 8-9.600 8z" fill="none" stroke="#fffaf0" stroke-width="2.200" stroke-linecap="round"/>'
 };
 const mixW = (hex, t) => {
@@ -220,7 +217,7 @@ function badgeSVG(b, size) {
   const rim = b.prism
     ? '<stop offset="0" stop-color="#ff9ad5"/><stop offset=".25" stop-color="#ffe27a"/><stop offset=".5" stop-color="#8bffb0"/><stop offset=".75" stop-color="#7fd6ff"/><stop offset="1" stop-color="#b59bff"/>'
     : `<stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/>`;
-  return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${k}r" x1="0" y1="0" x2="1" y2="1">${rim}</linearGradient><linearGradient id="${k}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mixW(c[1], .35)}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><linearGradient id="${k}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${k}c"><path d="${d}"/></clipPath></defs><path d="${d}" fill="url(#${k}r)"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.6)" stroke-width=".8"/><g transform="${inner}"><path d="${d}" fill="url(#${k}f)"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width=".8"/></g><ellipse cx="24" cy="14.500" rx="12" ry="6" fill="rgba(255,255,255,.26)"/><g transform="translate(12 12)" fill="#fffaf0" stroke="rgba(40,20,0,.38)" stroke-width=".6" stroke-linejoin="round">${GLYPH[b.glyph]}</g><g clip-path="url(#${k}c)"><rect class="bd-sheen" x="-30" y="-6" width="20" height="60" fill="url(#${k}s)"/></g><path d="M37 7l1 3.200 3.200 1-3.200 1-1 3.200-1-3.200-3.200-1 3.200-1z" fill="#fff" opacity=".92"/></svg>`;
+  return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><defs><linearGradient id="${k}r" x1="0" y1="0" x2="1" y2="1">${rim}</linearGradient><linearGradient id="${k}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mixW(c[1], .35)}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><linearGradient id="${k}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="${k}c"><path d="${d}"/></clipPath></defs><path d="${d}" fill="url(#${k}r)"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width=".85"/><g transform="${inner}"><path d="${d}" fill="url(#${k}f)"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".85"/></g><ellipse cx="24" cy="14.500" rx="12" ry="6" fill="rgba(255,255,255,.28)"/><g transform="translate(12 12)" fill="#fffaf0" stroke="rgba(40,20,0,.38)" stroke-width=".6" stroke-linejoin="round">${GLYPH[b.glyph]}</g><g clip-path="url(#${k}c)"><rect class="bd-sheen" x="-30" y="-6" width="20" height="60" fill="url(#${k}s)"/></g><path d="M37 7l1 3.200 3.200 1-3.200 1-1 3.200-1-3.200-3.200-1 3.200-1z" fill="#fff" opacity=".95"/></svg>`;
 }
 
 const bdgKey = (n) => String(n || '').trim().toLowerCase().replace(/^@/, '');
@@ -232,16 +229,12 @@ const OSB = window.OSBadges = {
   pending: new Set(),
   uid: null,
   db: null,
+  list: BDG,
   claimed(name) { const d = this.byName.get(bdgKey(name)); return d ? [...d.claimed] : []; },
   svg(id, size) { return BDG[id - 1] ? badgeSVG(BDG[id - 1], size) : ''; },
   nameOf(id) { return BDG[id - 1] ? BDG[id - 1].name : ''; },
-  html(name) {
-    const d = this.byName.get(bdgKey(name));
-    if (!d || !d.claimed.length) return '';
-    const ids = [...d.claimed].sort((a, b) => b - a);
-    const show = ids.slice(0, 3).sort((a, b) => a - b);
-    return `<span class="bdg-row" title="${ids.length} badge${ids.length > 1 ? 's' : ''} claimed">${show.map((i) => `<span class="bdg-m">${badgeSVG(BDG[i - 1], 14)}</span>`).join('')}${ids.length > 3 ? `<em class="bdg-more">+${ids.length - 3}</em>` : ''}</span>`;
-  },
+  // Hidden on home greeting, friend list, and memory headers; displayed exclusively in profile & milestones
+  html() { return ''; },
   addName(n) { const k = bdgKey(n); if (!k) return; this.pending.add(k); if (this.uid) saveNames(); },
   isHost() {
     const names = new Set([...(this.me?.names || []), ...this.pending]);
@@ -398,7 +391,7 @@ function msRefresh(force) {
   msEl.querySelector('#msGrid').innerHTML = BDG.map((b) => {
     const open = days >= b.day;
     const got = claimed.has(b.id);
-    return `<article class="ms-card${got ? ' got' : open ? ' ready' : ' lock'}"><span class="ms-medal">${badgeSVG(b, 72)}</span><b class="ms-name">${bdgEsc(b.name)}</b><i class="ms-when">Day ${b.day}</i>${got ? '<span class="ms-tag">Claimed ✓</span>' : open ? `<button class="ms-claim" type="button" data-claim="${b.id}">Claim</button>` : `<span class="ms-tag lock">Unlocks on day ${b.day}</span>`}</article>`;
+    return `<article class="ms-card gem-${b.id}${got ? ' got' : open ? ' ready' : ' lock'}" style="--gem-glow:${b.glow}"><span class="ms-medal">${badgeSVG(b, 72)}</span><b class="ms-name">${bdgEsc(b.name)}</b><i class="ms-when">Day ${b.day}</i>${got ? '<span class="ms-tag">Claimed ✓</span>' : open ? `<button class="ms-claim" type="button" data-claim="${b.id}">Claim</button>` : `<span class="ms-tag lock">Unlocks on day ${b.day}</span>`}</article>`;
   }).join('');
 }
 
@@ -420,6 +413,7 @@ function openClaim(b, src) {
   msBusy = true;
   const ov = document.createElement('div');
   ov.className = 'bcl';
+  ov.style.setProperty('--gem-glow', b.glow);
   ov.innerHTML = `<div class="bcl-rays"></div><button class="bcl-badge" type="button" aria-label="Claim ${bdgEsc(b.name)}">${badgeSVG(b, 190)}</button><div class="bcl-name">${bdgEsc(b.name)}</div><div class="bcl-hint" id="bclHint">Tap on badge to claim</div>`;
   document.body.appendChild(ov);
   const bd = ov.querySelector('.bcl-badge');
@@ -610,7 +604,6 @@ const mn = { el: $('memNotes'), list: $('mnList'), scroll: $('mnScroll'), cache:
 const secs = (m) => tsSecs(m.data.createdAt) || Date.now() / 1000;
 const sortedMemories = () => [...(O()?.memories?.() || [])].sort((a, b) => secs(b) - secs(a));
 const sigOf = ({ data: d }) => [
-  window.OSBadges ? window.OSBadges.html(d.author).length : 0,
   d.text, d.mood, d.badge, !!d.pinned, !!d.photo, d.author, tsSecs(d.createdAt), tsSecs(d.editedAt)
 ].join('|');
 
@@ -634,7 +627,7 @@ function buildCard(item) {
   const d = data.createdAt ? new Date(tsSecs(data.createdAt) * 1000) : new Date();
   el.innerHTML = '<i class="mc-shine"></i><div class="mc-top"><div class="mc-mood"></div><div class="mc-meta"><b class="mc-by"></b><span class="mc-time"></span></div><span class="mc-pin" aria-hidden="true"></span></div><div class="mc-photo"></div><p class="mc-text"></p><div class="mc-foot"><span class="bcl-badge"></span><div class="mc-acts"></div></div>';
   el.querySelector('.mc-mood').textContent = data.mood || '💖';
-  el.querySelector('.mc-by').innerHTML = bdgEsc(data.author || 'Someone') + (window.OSBadges ? window.OSBadges.html(data.author) : '');
+  el.querySelector('.mc-by').textContent = data.author || 'Someone';
   el.querySelector('.mc-time').textContent = d.toLocaleDateString([], { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (data.editedAt ? ' · edited' : '');
   el.querySelector('.mc-text').textContent = data.text || '';
   const bd = el.querySelector('.bcl-badge');
