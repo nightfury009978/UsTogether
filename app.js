@@ -326,8 +326,11 @@ saveBtn?.addEventListener('click', async () => {
 // TO-DO LIST
 // ============================================================
 let allTodos = [];
+let rolloverBusy = false;
 
 async function checkAndResetDailyTodos() {
+  if (rolloverBusy) return;
+  rolloverBusy = true;
   const todayKey = getTodayDateKey();
   try {
     const snapshot = await getDocs(collection(db, "todos"));
@@ -356,6 +359,8 @@ async function checkAndResetDailyTodos() {
     }
   } catch (e) {
     console.warn('todo rollover scan', e);
+  } finally {
+    rolloverBusy = false;
   }
 }
 
@@ -912,14 +917,12 @@ cancelBtn?.addEventListener('click', () => {
 });
 
 async function deleteMyData(uid) {
-  const { getDocs, where, doc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
   const all = async (...q) => (await getDocs(query(...q))).docs;
   const wipe = async (refs) => { for (const r of refs) await deleteDoc(r); };
   const partners = new Set();
 
   for (const d of await all(collection(db, 'chats'), where('members', 'array-contains', uid))) {
     d.data().members.forEach((m) => m !== uid && partners.add(m));
-    // only what this person sent; the friend's own messages stay
     for (const sub of ['blobs', 'messages']) {
       await wipe((await all(collection(db, 'chats', d.id, sub), where('from', '==', uid))).map((x) => x.ref));
     }
@@ -938,7 +941,6 @@ async function deleteMyData(uid) {
 confirmBtn?.addEventListener('click', async () => {
   if (confirmBtn.disabled || !auth.currentUser) return;
   const user = auth.currentUser;
-  // Firebase only deletes a login after a recent sign-in, so check before wiping anything
   if (Date.now() - Date.parse(user.metadata.lastSignInTime) > 4 * 60 * 1000) {
     toast("Please log out, log back in, then delete within 4 minutes.", "error");
     return;
