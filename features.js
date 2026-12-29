@@ -233,7 +233,6 @@ const OSB = window.OSBadges = {
   claimed(name) { const d = this.byName.get(bdgKey(name)); return d ? [...d.claimed] : []; },
   svg(id, size) { return BDG[id - 1] ? badgeSVG(BDG[id - 1], size) : ''; },
   nameOf(id) { return BDG[id - 1] ? BDG[id - 1].name : ''; },
-  // Hidden on home greeting, friend list, and memory headers; displayed exclusively in profile & milestones
   html() { return ''; },
   addName(n) { const k = bdgKey(n); if (!k) return; this.pending.add(k); if (this.uid) saveNames(); },
   isHost() {
@@ -829,7 +828,7 @@ function activeSpecial() {
 }
 
 const FX = { cv: null, ctx: null, dpr: 1, w: 0, h: 0, raf: 0, on: false, key: null, hitAt: 0, spawnAt: 0, last: 0, chkAt: 0, comets: [], dust: [], amb: [], tgt: null, blk: false, dirty: false, spr: null, pool: [] };
-const BLOCKERS = '#osStart,#menuDrawer.active,#todoBottomSheet.active,#todoHistoryBottomSheet.active,#storyBottomSheet.active,#memNotes.active,#osWelcome.active,#frPage.active,#postPage.active,#chatApp.active,#authOverlay.active';
+const BLOCKERS = '#osStart:not(.sh-hide),#menuDrawer.active,#todoBottomSheet.active,#todoHistoryBottomSheet.active,#storyBottomSheet.active,#memNotes.active,#osWelcome.active,#frPage.active,#postPage.active,#chatApp.active,#authOverlay.active';
 
 function fxSprites() {
   if (FX.spr) return FX.spr;
@@ -973,78 +972,39 @@ document.addEventListener('visibilitychange', syncFx);
 setTimeout(syncFx, 1500);
 setTimeout(syncFx, 4000);
 
-/* ---------- Opening animation ---------- */
-(() => {
-  const st = $('osStart'); if (!st) return;
-  const t0 = performance.now();
-  const done = () => { st.remove(); };
-  st.addEventListener('click', () => {
-    if (performance.now() - t0 > 1200) {
-      st.style.transition = 'opacity .4s ease';
-      st.style.opacity = '0';
-      st.style.pointerEvents = 'none';
-      setTimeout(done, 450);
-    }
-  });
-  setTimeout(done, 5700);
-})();
-
-/* ---------- Our Space welcome ---------- */
+/* ---------- Our Space welcome (Split Horizon replay on normal days) ---------- */
 const ow = $('osWelcome');
-const OW_GLYPHS = { gold: ['✦', '·', '✧'], xmas: ['❄', '❅', '✦'], ny: ['✦', '✧', '★'], val: ['❤', '✿', '♥'] };
-let owOpen = false, owTok = 0, owTimers = [], fwTimer = 0, owSpecial = null;
+let owOpen = false, owTok = 0, owTimers = [], owSpecial = null;
 const owLater = (fn, ms) => { const id = setTimeout(fn, ms); owTimers.push(id); };
 
-function owDustBuild(theme, icon) {
-  const g = (OW_GLYPHS[theme] || OW_GLYPHS.gold).slice();
-  if (icon && theme === 'val') g.push(icon);
-  $('owDust').innerHTML = Array.from({ length: reduceMotion ? 10 : 34 }, () => {
-    const c = g[(Math.random() * g.length) | 0];
-    return `<i style="--x:${(Math.random() * 100).toFixed(1)}%;--s:${(8 + Math.random() * 14).toFixed(0)}px;--t:${(7 + Math.random() * 8).toFixed(1)}s;--dl:${(-Math.random() * 12).toFixed(1)}s;--sw:${((Math.random() - .5) * 60).toFixed(0)}px">${c}</i>`;
-  }).join('');
-}
-function owBurst(x, y, n, r) {
-  const box = $('owFw'), c = document.createElement('div');
-  c.className = 'fw'; c.style.left = x + '%'; c.style.top = y + '%';
-  c.innerHTML = Array.from({ length: n }, (_, i) => `<b style="--a:${(360 / n) * i}deg;--r:${r * (.7 + Math.random() * .5)}px;--c:${['#ffe7a8', '#f6c85a', '#fff', '#ffb8cf'][(Math.random() * 4) | 0]}"></b>`).join('');
-  box.appendChild(c);
-  setTimeout(() => c.remove(), 1400);
-}
 function owReveal() {
   if (!owOpen || !ow.classList.contains('stage') || ow.classList.contains('revealed')) return;
   ow.classList.add('revealed');
   navigator.vibrate?.(14);
-  owBurst(50, 46, 22, 150);
-  if (!reduceMotion) {
-    owLater(() => owBurst(26, 30, 14, 90), 350);
-    owLater(() => owBurst(76, 36, 14, 90), 600);
-    if (owSpecial && (owSpecial.theme === 'ny' || owSpecial.theme === 'gold')) {
-      fwTimer = setInterval(() => owBurst(12 + Math.random() * 76, 12 + Math.random() * 50, 16, 80 + Math.random() * 60), 900);
-    }
-  }
 }
 function openSpace() {
+  const sp = activeSpecial();
+  if (!sp) {
+    if (typeof window.playSplitHorizon === 'function') window.playSplitHorizon(3400);
+    return;
+  }
   if (owOpen || !ow) return;
   owOpen = true;
   const tok = ++owTok;
-  owSpecial = activeSpecial();
-  ow.className = 'ow t-' + (owSpecial ? owSpecial.theme : 'gold');
-  owDustBuild(owSpecial ? owSpecial.theme : 'gold', owSpecial?.icon);
-  if (owSpecial) {
-    $('owGiftIc').textContent = owSpecial.icon;
-    $('owEmoji').textContent = owSpecial.icon;
-    $('owSmall').textContent = owSpecial.small;
-    $('owWishTitle').textContent = owSpecial.title;
-    $('owMsg').textContent = owSpecial.msg;
-    $('owDate').textContent = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    ow.classList.add('has-wish');
-  }
+  owSpecial = sp;
+  ow.className = 'ow t-' + sp.theme + ' has-wish';
+  $('owGiftIc').textContent = sp.icon;
+  $('owEmoji').textContent = sp.icon;
+  $('owSmall').textContent = sp.small;
+  $('owWishTitle').textContent = sp.title;
+  $('owMsg').textContent = sp.msg;
+  $('owDate').textContent = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   ow.classList.add('active');
   ow.setAttribute('aria-hidden', 'false');
   document.documentElement.style.overflow = 'hidden';
   void ow.offsetWidth;
   ow.classList.add('play');
-  owLater(() => { if (tok === owTok) ow.classList.add('stage'); }, reduceMotion ? 500 : 4300);
+  owLater(() => { if (tok === owTok) ow.classList.add('stage'); }, reduceMotion ? 300 : 1400);
 }
 function closeSpace() {
   if (!owOpen) return;
@@ -1052,11 +1012,10 @@ function closeSpace() {
   owTok++;
   owTimers.forEach(clearTimeout);
   owTimers = [];
-  clearInterval(fwTimer);
   ow.classList.remove('active');
   ow.setAttribute('aria-hidden', 'true');
   document.documentElement.style.overflow = '';
-  setTimeout(() => { if (!owOpen) { $('owFw').innerHTML = ''; $('owDust').innerHTML = ''; ow.classList.remove('play', 'stage', 'revealed'); } }, 700);
+  setTimeout(() => { if (!owOpen) ow.classList.remove('play', 'stage', 'revealed'); }, 700);
 }
 if (O()) { O().openSpace = openSpace; O().closeSpace = closeSpace; }
 $('owClose')?.addEventListener('click', closeSpace);
