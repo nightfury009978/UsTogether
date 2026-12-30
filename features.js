@@ -991,6 +991,10 @@ function openSpace() {
       const old = document.querySelector('.splash');
       if (old) {
         const clone = old.cloneNode(true);
+        clone.style.animation = '';
+        clone.style.opacity = '';
+        clone.style.visibility = '';
+        clone.style.pointerEvents = '';
         clone.style.display = 'grid';
         old.replaceWith(clone);
       }
