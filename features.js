@@ -972,7 +972,7 @@ document.addEventListener('visibilitychange', syncFx);
 setTimeout(syncFx, 1500);
 setTimeout(syncFx, 4000);
 
-/* ---------- Our Space welcome (Split Horizon replay on normal days) ---------- */
+/* ---------- Our Space welcome (gold-plated splash replay on normal days) ---------- */
 const ow = $('osWelcome');
 let owOpen = false, owTok = 0, owTimers = [], owSpecial = null;
 const owLater = (fn, ms) => { const id = setTimeout(fn, ms); owTimers.push(id); };
@@ -985,7 +985,16 @@ function owReveal() {
 function openSpace() {
   const sp = activeSpecial();
   if (!sp) {
-    if (typeof window.playSplitHorizon === 'function') window.playSplitHorizon(3400);
+    if (typeof window.playGoldSplash === 'function') {
+      window.playGoldSplash();
+    } else {
+      const old = document.querySelector('.splash');
+      if (old) {
+        const clone = old.cloneNode(true);
+        clone.style.display = 'grid';
+        old.replaceWith(clone);
+      }
+    }
     return;
   }
   if (owOpen || !ow) return;
