@@ -25,23 +25,43 @@
   .splash {
     position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center;
     background: radial-gradient(circle at 50% 45%, #1c130e 0%, #0f0a08 72%);
-    animation: splash-out 0.6s cubic-bezier(0.22, 1, 0.36, 1) 2.4s forwards;
+    cursor: pointer;
+    animation: splash-out 0.6s cubic-bezier(0.22, 1, 0.36, 1) 2.6s forwards;
+  }
+  .brand-wrap {
+    text-align: center;
+    padding: 0 24px;
+    max-width: min(92vw, 760px);
   }
   .brand-text {
     font-family: "Cinzel", "Cormorant Garamond", Georgia, serif;
-    font-size: clamp(2.5rem, 8vw, 6rem); font-weight: 700;
-    letter-spacing: 0.28em; text-transform: uppercase;
+    font-size: clamp(1.85rem, 6.4vw, 4.25rem); font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0.16em; text-transform: uppercase;
     background: linear-gradient(115deg, #7a5412 0%, #d4af37 22%, #fff1a8 45%, #d4af37 65%, #7a5412 100%);
     background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
     opacity: 0; transform: translateY(14px) scale(1.05);
     animation: gold-reveal 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards,
                gold-sheen 1.2s cubic-bezier(0.22, 1, 0.36, 1) 1.05s forwards;
   }
-  @keyframes gold-reveal { to { opacity: 1; transform: translateY(0) scale(1); letter-spacing: 0.18em; } }
+  .brand-sub {
+    margin-top: 12px;
+    font-family: "Outfit", system-ui, -apple-system, sans-serif;
+    font-size: clamp(0.75rem, 2.4vw, 1rem);
+    font-weight: 400;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    color: rgba(255, 241, 168, 0.78);
+    opacity: 0;
+    transform: translateY(10px);
+    animation: sub-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+  }
+  @keyframes gold-reveal { to { opacity: 1; transform: translateY(0) scale(1); letter-spacing: 0.11em; } }
+  @keyframes sub-reveal { to { opacity: 1; transform: translateY(0); } }
   @keyframes gold-sheen { from { background-position: 100% 50%; } to { background-position: 0% 50%; } }
   @keyframes splash-out { to { opacity: 0; visibility: hidden; pointer-events: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .splash, .brand-text { animation: none; opacity: 1; transform: none; }
+    .splash, .brand-text, .brand-sub { animation: none; opacity: 1; transform: none; }
   }
 
 .confirm-timer-wrap { margin: 20px 0; }
@@ -59,9 +79,36 @@ if(v===null||Date.now()-at>6048e5){var n=0,last=0,sum=0;(function f(t){if(last){
 <!-- Gold-plated start animation -->
 <div class="splash" role="status" aria-label="Loading">
   <div class="brand-wrap">
-    <div class="brand-text">ATELIER</div>
+    <div class="brand-text">Welcome to Our Space</div>
+    <div class="brand-sub">Infinite memories</div>
   </div>
 </div>
+<script>
+(function () {
+  function bindSplash(el) {
+    if (!el) return;
+    el.addEventListener('click', function () {
+      el.style.animation = 'none';
+      el.style.opacity = '0';
+      el.style.visibility = 'hidden';
+      el.style.pointerEvents = 'none';
+    }, { once: true });
+  }
+  bindSplash(document.querySelector('.splash'));
+  window.playGoldSplash = function () {
+    var old = document.querySelector('.splash');
+    if (!old) return;
+    var clone = old.cloneNode(true);
+    clone.style.animation = '';
+    clone.style.opacity = '';
+    clone.style.visibility = '';
+    clone.style.pointerEvents = '';
+    clone.style.display = 'grid';
+    bindSplash(clone);
+    old.replaceWith(clone);
+  };
+})();
+</script>
 
 <!-- Toast Notifications -->
 <div id="toastContainer" class="toast-container"></div>
